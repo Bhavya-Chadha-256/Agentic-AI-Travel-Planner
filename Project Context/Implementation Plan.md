@@ -23,7 +23,9 @@
 - The test suite runs **offline with no API keys**. Tests that need network access or an LLM are marked `@pytest.mark.live` and skipped by default.
 - Secrets live in `.env`, which is gitignored. `.env.example` lists every variable.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- The app is deployed on Streamlit Community Cloud from `main`, with entry point `app.py` and Python 3.11. A placeholder `app.py` and `requirements.txt` already exist, and Task 13 replaces the placeholder. Keep `requirements.txt` in step with `pyproject.toml` (`uv export --no-dev --no-hashes -o requirements.txt`), and keep `main` deployable after every task. Cloud reads LLM keys from the app's **Secrets** settings, not `.env`.
+- The app is deployed at **https://agentic-ai-development-travel-planner.streamlit.app/** (Streamlit Community Cloud, from `main`, with entry point `app.py` and Python 3.11; every push redeploys it). A placeholder `app.py` and `requirements.txt` already exist, and Task 13 replaces the placeholder. Keep `requirements.txt` in step with `pyproject.toml` (`uv export --no-dev --no-hashes -o requirements.txt`). Cloud reads LLM keys from the app's **Secrets** settings, not `.env`.
+- **Commit locally; do not push.** Each task's commit step stays local. Everything is pushed to GitHub in one go after the final task, once the user approves (see Task 13, Step 8).
+- The repo is already set up: `git init` and the `origin` remote exist, so Task 1 skips `git init`.
 
 ## Review Focus
 
@@ -94,7 +96,7 @@ tests/                      # mirrors src layout; conftest.py holds shared fixtu
   - `AgentEvent(ts: datetime, agent: str, kind: Literal["start","output","revision","error"], summary: str, data: dict = {})`
   - `Itinerary(framework: Literal["langgraph","crewai"], request: TripRequest, hotel: Hotel, days: list[DayPlan], budget: BudgetBreakdown, review: ReviewResult, snapshots: list[PlanSnapshot], events: list[AgentEvent], narrative: str | None = None)`
 
-- [ ] **Step 1: Set up tooling.** Run `git init`, `uv init --python 3.11 --package --name dubai-planner`, then `uv add pydantic langgraph langchain langchain-anthropic crewai streamlit httpx python-dotenv` and `uv add --dev pytest respx`. In `pyproject.toml`, set `[tool.pytest.ini_options] markers = ["live: needs network or LLM"]` and `addopts = "-m 'not live'"`. `.gitignore` covers `.env`, `.venv`, `__pycache__`. `.env.example` lists `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_MAPS_API_KEY` and `USE_LIVE_APIS=false`.
+- [ ] **Step 1: Set up tooling.** Run `uv init --python 3.11 --package --name dubai-planner`, then `uv add pydantic langgraph langchain langchain-anthropic crewai streamlit httpx python-dotenv` and `uv add --dev pytest respx`. In `pyproject.toml`, set `[tool.pytest.ini_options] markers = ["live: needs network or LLM"]` and `addopts = "-m 'not live'"`. `.gitignore` covers `.env`, `.venv`, `__pycache__`. `.env.example` lists `LLM_PROVIDER`, `LLM_MODEL`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_MAPS_API_KEY` and `USE_LIVE_APIS=false`.
 
 - [ ] **Step 2: Write the failing tests**
 
@@ -603,6 +605,7 @@ def test_events_cover_all_five_agents():
 - [ ] **Step 5: Run the full suite** with `uv run pytest -v`. Expected: all pass, with live tests deselected.
 - [ ] **Step 6: Manual demo check:** run `uv run streamlit run app.py` and try each preset in LangGraph mode. Expected: the spec example passes on the first review, Tight budget shows at least 2 snapshots ending in a pass, and Impossible budget shows 4 snapshots (revisions 0–3) with alternatives. With an LLM key, run Compare both on the spec example; both columns should fill in.
 - [ ] **Step 7: Commit:** `git commit -m "feat: Streamlit UI with agent trace and framework comparison"`
+- [ ] **Step 8: Push once, with the user's approval.** Regenerate `requirements.txt`, run the full suite again, then run `git push origin main`. Confirm https://agentic-ai-development-travel-planner.streamlit.app/ redeploys and the spec example runs in LangGraph mode. For CrewAI mode, add the LLM key under the app's Settings → Secrets.
 
 ---
 
