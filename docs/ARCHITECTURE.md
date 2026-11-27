@@ -43,7 +43,8 @@ A request string enters the **Orchestrator**, which extracts constraints into a 
 | Agents | `planner/agents.py` | One pure function per agent. No framework imports. This is what both modes orchestrate |
 | Mode A | `planner/langgraph_mode.py` | `StateGraph` with a shared `PlanState`, parallel edges, a conditional edge after review and a feedback loop |
 | Mode B | `planner/crewai_mode.py` | Five `Agent`s with roles/goals/backstories, six `@tool`s that call the agent functions, sequential `Task`s with `async_execution` for research + logistics |
-| UI | `app.py` | Streamlit: request box, mode switch, live agent trace, result tabs |
+| Live data | `planner/tools/`, `planner/config.py` | Weather, routes and places with per-source switches and fallbacks |
+| UI | `app.py`, `planner/ui.py` | Streamlit: trip composer, planning feed, route map, day timelines, budget, checks, tips, download |
 
 ## Shared state
 
@@ -67,12 +68,29 @@ Both modes read and write the same `PlanState` keys:
 
 Rule-based, in `review()`: `OVER_BUDGET`, `SCHEDULE_OVERRUN`, `DUPLICATE_ACTIVITY`, `CROWDED_PLACE`, `PREFERENCE_MISMATCH`, `MISSING_INFO`. Pydantic enforces field ranges (1–7 days, positive budget, valid interests) at the boundary.
 
+## Live data
+
+Each tool in `planner/tools/` is called from one agent function, is switched by `planner/config.py`, and returns nothing on any failure so the plan always completes from the curated dataset.
+
+| Tool | Called from | Switch | Fallback |
+|---|---|---|---|
+| `tools/weather.py` — Open-Meteo daily forecast | `build_schedule()`: per-day notes | `USE_WEATHER` (default on, no key) | Seasonal monthly averages |
+| `tools/routes.py` — Google Routes distance and duration | `travel_leg()`: replaces the haversine estimate, fare still from the RTA table | `USE_LIVE_APIS` + `GOOGLE_MAPS_API_KEY` | Straight-line × road factor at a mode speed |
+| `tools/places.py` — Overpass restaurants near the shortlisted sights | `research()`: merged into the candidates as `api` | `USE_LIVE_APIS` | Curated restaurants |
+
 ## Extension points
 
 | Want | Where to plug in |
 |---|---|
-| Google Places restaurants | `research()`: merge API results into the candidate list, tag `provenance="api"` |
-| Google Routes travel times | `travel_leg()` in `agents.py`: replace the haversine/speed estimate when a key is set |
-| Hotel prices (Amadeus) | `logistics()`: override `nightly_aed` on the chosen hotel |
-| Weather (Open-Meteo) | `schedule()`: add per-day notes, prefer indoor places on hot days |
-| LLM parsing | `parse_request()`: structured-output call before the regex fallback |
+| Hotel prices (Amadeus) | `choose_hotel()`: override `nightly_aed` on the chosen hotel, tag `api` |
+| LLM parsing | `parse_request()`: structured-output call before the rule-based parse |
+| Another city | A second dataset file plus the city's fare table; the agents are city-agnostic |
+
+## Entry points
+
+| Surface | File | Notes |
+|---|---|---|
+| Web app | `app.py` | Traveller-facing; LangGraph engine by default, `?engine=crew` for CrewAI |
+| Command line | `cli.py` | Text, JSON or Markdown output; `--engine both` compares |
+| Comparison | `planner/compare.py` | `RunMetrics` per engine: time, passes, total, pass/fail, agent steps |
+| Evaluation | `scripts/evaluate.py` | Reproduces the scenario table in `docs/EVALUATION.md` |

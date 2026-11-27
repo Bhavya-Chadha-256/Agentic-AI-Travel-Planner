@@ -124,7 +124,8 @@ def timeline_html(day: DayPlan, color: str) -> str:
             f'<div class="tl-item" style="--dot:{color}"><div class="tl-time">{item.start:%H:%M} – {item.end:%H:%M}</div>'
             f'<div class="tl-name">{kind}{escape(place.name)}</div>'
             f'<div class="tl-meta">{escape(place.area)}</div>{_leg_chip(item)}{price}</div>')
-    notes = "".join(f'<div class="tl-meta">✨ {escape(note)}</div>' for note in day.notes)
+    notes = "".join(f'<div class="tl-meta">{"🌤" if note.startswith(("Forecast", "Typically")) else "✨"} {escape(note)}</div>'
+                    for note in day.notes)
     return f'<div class="tl">{"".join(items)}</div>{notes}'
 
 

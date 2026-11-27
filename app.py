@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from datetime import date
 
 import streamlit as st
 
@@ -37,39 +38,48 @@ def load_secrets() -> None:
             os.environ.setdefault(key, value)
 
 
-def compose_request(days: int, budget: int, travelers: int, interests: list[str], stay: str, quiet: bool) -> str:  # craftsman-ignore: WARN-PY001
+def compose_request(choices: dict) -> str:
     """Turn the composer's choices into the same plain-English request a traveller would type."""
-    wants = ", ".join(INTEREST_OPTIONS[label] for label in interests) or "a bit of everything"
-    budget_text = f" with a budget of AED {budget:,}" if budget else ""
-    group = f" for {travelers} people" if travelers > 1 else ""
-    text = f"Plan a {days}-day trip to Dubai{group}{budget_text}. I enjoy {wants}. I prefer {STAY_OPTIONS[stay]} hotels"
-    return text + (" and want to avoid crowded places." if quiet else ".")
+    wants = ", ".join(INTEREST_OPTIONS[label] for label in choices["interests"]) or "a bit of everything"
+    budget_text = f" with a budget of AED {choices['budget']:,}" if choices["budget"] else ""
+    group = f" for {choices['travelers']} people" if choices["travelers"] > 1 else ""
+    when = f" starting {choices['start'].isoformat()}" if choices.get("start") else ""
+    text = (f"Plan a {choices['days']}-day trip to Dubai{group}{when}{budget_text}. I enjoy {wants}. "
+            f"I prefer {STAY_OPTIONS[choices['stay']]} hotels")
+    return text + (" and want to avoid crowded places." if choices["quiet"] else ".")
+
+
+def composer_fields() -> dict:
+    """The structured part of the composer. Returns the traveller's choices."""
+    left, right = st.columns([3, 2])
+    with left:
+        days = st.slider("How many days?", 1, 7, 4)
+        budget = st.slider("Budget for the trip, excluding flights (AED)", 0, 20000, 5000, step=250,
+                           help="Set to 0 if you'd rather see what a trip costs first.")
+    with right:
+        travelers = st.slider("Travellers", 1, 8, 1)
+        start = st.date_input("First day of the trip (optional, for weather)", value=None, min_value=date.today())
+        stay = st.segmented_control("Where you'd like to stay", list(STAY_OPTIONS), default="Affordable")
+        quiet = st.toggle("Prefer quieter places", value=True)
+    interests = st.pills("What do you love?", list(INTEREST_OPTIONS), selection_mode="multi", default=list(INTEREST_OPTIONS)[:3])
+    return {"days": days, "budget": budget, "travelers": travelers, "start": start, "stay": stay or "Affordable",
+            "quiet": quiet, "interests": interests or []}
 
 
 def composer() -> str | None:
     """The trip composer. Returns the request text when the traveller asks for a plan."""
     with st.container(border=True):
-        left, right = st.columns([3, 2])
-        with left:
-            days = st.slider("How many days?", 1, 7, 4)
-            budget = st.slider("Budget for the trip, excluding flights (AED)", 0, 20000, 5000, step=250,
-                               help="Set to 0 if you'd rather see what a trip costs first.")
-        with right:
-            travelers = st.slider("Travellers", 1, 8, 1)
-            stay = st.segmented_control("Where you'd like to stay", list(STAY_OPTIONS), default="Affordable")
-            quiet = st.toggle("Prefer quieter places", value=True)
-        interests = st.pills("What do you love?", list(INTEREST_OPTIONS), selection_mode="multi",
-                             default=list(INTEREST_OPTIONS)[:3])
-        free_text = st.text_area("Or say it in your own words", placeholder="e.g. Three nights in Dubai for a couple who love "
-                                 "street food and museums, around AED 3,000", height=80)
-        go = st.button("Plan my trip", type="primary", width="stretch")
+        choices = composer_fields()
+        free_text = st.text_area("Or say it in your own words", height=80, placeholder="e.g. Three nights in Dubai for a "
+                                 "couple who love street food and museums, around AED 3,000, from 20 December")
+        submitted = st.button("Plan my trip", type="primary", width="stretch")
     st.caption("Quick starts")
-    cols = st.columns(len(QUICK_STARTS))
-    for col, (label, text) in zip(cols, QUICK_STARTS.items()):
-        if col.button(label, width="stretch"):
+    columns = st.columns(len(QUICK_STARTS))
+    for column, (label, text) in zip(columns, QUICK_STARTS.items()):
+        if column.button(label, width="stretch"):
             return text
-    if go:
-        return free_text.strip() or compose_request(days, budget, travelers, interests or [], stay or "Affordable", quiet)
+    if submitted:
+        return free_text.strip() or compose_request(choices)
     return None
 
 

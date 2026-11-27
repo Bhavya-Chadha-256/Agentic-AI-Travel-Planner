@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import date, datetime, time
 from enum import Enum
 from typing import Annotated, Literal
 
@@ -40,6 +40,7 @@ class TripRequest(BaseModel):
     hotel_tier: HotelTier = "mid"
     avoid_crowds: bool = False
     travelers: Annotated[int, Ge(1)] = 1
+    start_date: date | None = None
     assumptions: list[str] = []
 
 

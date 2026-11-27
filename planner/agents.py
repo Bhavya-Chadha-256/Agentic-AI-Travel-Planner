@@ -14,11 +14,15 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from pydantic import BaseModel
 
+from planner.config import get_settings
 from planner.data import Dataset
+from planner.tools import places as places_tool
+from planner.tools import routes as routes_tool
+from planner.tools import weather as weather_tool
 from planner.schemas import (
     Budget, BudgetLine, DayPlan, Directives, Hotel, Interest, Leg, Place,
     Provenance, ReviewResult, ScheduledItem, TripRequest, Violation,
@@ -48,6 +52,8 @@ WORD_NUMBERS = {word: index for index, word in enumerate(
     ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"])}
 OTHER_CITIES = ["abu dhabi", "sharjah", "ajman", "ras al khaimah", "fujairah", "doha",
                 "paris", "london", "singapore", "bangkok", "istanbul", "new york"]
+MONTHS = {name: number for number, name in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
 
 
 class UnsupportedRequestError(ValueError):
@@ -93,6 +99,27 @@ def _parse_budget(text: str, assumptions: list[str]) -> float | None:
     return None
 
 
+def _parse_start_date(text: str, today: date | None = None) -> date | None:
+    """ISO dates ("2026-12-20") or "20 December", "Dec 20 2026"; a missing year means the next occurrence."""
+    today = today or date.today()
+    iso = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text)
+    if iso:
+        return date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
+    match = (re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?\b", text)
+             or re.search(r"\b([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?\b", text))
+    if not match or not (match.group(1).isdigit() or match.group(2).isdigit()):
+        return None
+    day_text, month_text = (match.group(1), match.group(2)) if match.group(1).isdigit() else (match.group(2), match.group(1))
+    if month_text not in MONTHS or not 1 <= int(day_text) <= 31:
+        return None
+    year = int(match.group(3)) if match.group(3) else today.year
+    try:
+        candidate = date(year, MONTHS[month_text], int(day_text))
+    except ValueError:
+        return None
+    return candidate if match.group(3) or candidate >= today else candidate.replace(year=year + 1)
+
+
 def _parse_travelers(text: str) -> int:
     match = re.search(r"(\d+)\s*(people|persons|travellers|travelers|adults|of us)", text)
     if match:
@@ -119,7 +146,8 @@ def parse_request(text: str) -> TripRequest:
         tier = "mid"
     avoid_crowds = bool(re.search(r"avoid crowd|crowded|quiet|less busy|off the beaten", low))
     return TripRequest(raw_text=text, days=days, budget_aed=budget, interests=interests, hotel_tier=tier,
-                       avoid_crowds=avoid_crowds, travelers=_parse_travelers(low), assumptions=assumptions)
+                       avoid_crowds=avoid_crowds, travelers=_parse_travelers(low), start_date=_parse_start_date(low),
+                       assumptions=assumptions)
 
 
 # --------------------------------------------------------------------- Research
@@ -144,13 +172,24 @@ def research(context: PlanContext) -> dict[str, list[Place]]:
     attractions = [place for place in data.attractions
                    if _allowed(place, context) and (not wanted or set(place.tags) & wanted)]
     meal_cap = directives.max_meal_aed or (80 if request.hotel_tier == "budget" else None)
-    restaurants = [place for place in data.restaurants
+    restaurants = [place for place in data.restaurants + _live_restaurants(attractions, data)
                    if _allowed(place, context) and (meal_cap is None or place.cost_aed <= meal_cap)]
 
     def ranking(place: Place) -> tuple[float, str]:
         return (-_score(place, context), place.id)
 
     return {"attractions": sorted(attractions, key=ranking), "restaurants": sorted(restaurants, key=ranking)}
+
+
+def _live_restaurants(attractions: list[Place], data: Dataset) -> list[Place]:
+    """Restaurants discovered near the centre of the shortlisted attractions, when live APIs are on."""
+    settings = get_settings()
+    if not settings.use_live_apis or not attractions:
+        return []
+    top = attractions[:5]
+    lat, lon = sum(place.lat for place in top) / len(top), sum(place.lon for place in top) / len(top)
+    known = {place.name.lower() for place in data.restaurants}
+    return [place for place in places_tool.discover_restaurants(lat, lon, settings) if place.name.lower() not in known]
 
 
 # -------------------------------------------------------------------- Logistics
@@ -167,22 +206,38 @@ def _distance(origin: Place | Hotel, dest: Place | Hotel) -> float:
     return haversine_km((origin.lat, origin.lon), (dest.lat, dest.lon))
 
 
-def travel_leg(origin: Place | Hotel, dest: Place | Hotel, data: Dataset) -> Leg:
-    """Estimate mode, duration and RTA fare between two located objects."""
-    straight_km = _distance(origin, dest)
-    road_km = straight_km * ROAD_FACTOR
-    fares = data.fares
+def _choose_mode(origin: Place | Hotel, dest: Place | Hotel, straight_km: float) -> str:
     if straight_km <= WALK_MAX_KM:
-        mode, cost = "walk", 0.0
-    elif origin.near_metro and dest.near_metro and straight_km >= METRO_MIN_KM:
+        return "walk"
+    if origin.near_metro and dest.near_metro and straight_km >= METRO_MIN_KM:
+        return "metro"
+    return "taxi"
+
+
+def _fare(mode: str, straight_km: float, road_km: float, airport: bool, data: Dataset) -> float:  # craftsman-ignore: WARN-PY001
+    fares = data.fares
+    if mode == "walk":
+        return 0.0
+    if mode == "metro":
         zone = 1 if straight_km <= 5 else 2 if straight_km <= 15 else 3
-        mode, cost = "metro", fares.metro_zone_fares_aed[zone]
+        return fares.metro_zone_fares_aed[zone]
+    base = fares.airport_taxi_base_aed if airport else fares.taxi_base_aed
+    return max(fares.taxi_min_aed, base + fares.taxi_per_km_aed * road_km)
+
+
+def travel_leg(origin: Place | Hotel, dest: Place | Hotel, data: Dataset) -> Leg:
+    """Mode, duration and RTA fare between two stops. Google Routes refines distance and time when configured."""
+    straight_km = _distance(origin, dest)
+    mode = _choose_mode(origin, dest, straight_km)
+    live = routes_tool.live_route((origin.lat, origin.lon), (dest.lat, dest.lon), mode, get_settings())
+    if live:
+        road_km, duration, provenance = live[0], live[1] + ACCESS_MIN[mode], Provenance.API
     else:
-        base = fares.airport_taxi_base_aed if "DXB" in (origin.id, dest.id) else fares.taxi_base_aed
-        mode, cost = "taxi", max(fares.taxi_min_aed, base + fares.taxi_per_km_aed * road_km)
-    duration = math.ceil(road_km / SPEED_KMH[mode] * 60) + ACCESS_MIN[mode]
+        road_km = straight_km * ROAD_FACTOR
+        duration, provenance = math.ceil(road_km / SPEED_KMH[mode] * 60) + ACCESS_MIN[mode], Provenance.ESTIMATED
+    cost = _fare(mode, straight_km, road_km, "DXB" in (origin.id, dest.id), data)
     return Leg(from_name=origin.name, to_name=dest.name, mode=mode, distance_km=round(straight_km, 1),
-               duration_min=duration, cost_aed=round(cost, 2))
+               duration_min=duration, cost_aed=round(cost, 2), provenance=provenance)
 
 
 def choose_hotel(context: PlanContext) -> Hotel:
@@ -264,6 +319,7 @@ def build_schedule(context: PlanContext, found: dict[str, list[Place]], hotel: H
     pool = [place for area in areas for place in by_area[area]]
     limit = context.directives.max_attractions_per_day
     builder = _DayBuilder(context, found, hotel)
+    weather_notes = weather_tool.advisories(weather_tool.forecast(context.request.start_date, context.request.days, get_settings()))
     days: list[DayPlan] = []
     for day in range(1, context.request.days + 1):
         builder.reset(context.data.airport if day == 1 else hotel)
@@ -271,7 +327,7 @@ def build_schedule(context: PlanContext, found: dict[str, list[Place]], hotel: H
             builder.attraction(place)
         builder.finish()
         attractions_today = [item for item in builder.items if item.kind == "attraction"]
-        notes = [] if len(attractions_today) >= limit else [f"Free time: relax near {hotel.area}"]
+        notes = weather_notes.get(day, []) + ([] if len(attractions_today) >= limit else [f"Free time: relax near {hotel.area}"])
         focus = Counter(item.place.area for item in attractions_today).most_common(1)
         days.append(DayPlan(day=day, area_focus=focus[0][0] if focus else hotel.area, items=builder.items, notes=notes))
     return days

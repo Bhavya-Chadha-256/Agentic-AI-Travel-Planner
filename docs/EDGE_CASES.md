@@ -16,6 +16,8 @@ Each row names an input the spec implies but does not spell out, the behaviour a
 | Another city ("Abu Dhabi", "Paris") | Message: only Dubai is supported | Handled |
 | No interests ("plan a Dubai trip") | Use all attractions, ranked by rating | Handled |
 | Group travellers ("for 2 people") | Food, activities and transport scale by travellers; rooms = ceil(n/2) | Handled |
+| Start date in several forms ("from 20 December", "starting 2026-12-20", "Dec 5, 2027") | Parsed; a missing year means the next occurrence | Handled |
+| Start date in the past or an impossible date ("31 February") | Ignored rather than failing; the plan simply has no weather notes | Handled |
 
 ## Planning
 
@@ -36,4 +38,8 @@ Each row names an input the spec implies but does not spell out, the behaviour a
 | No LLM key, CrewAI mode | Shows the crew blueprint (agents, tools, tasks) and a notice; does not crash | Handled |
 | LLM call fails mid-run (CrewAI) | Error shown in the trace; deterministic reviewer still produces a result from whatever tools ran | Partial |
 | CrewAI agent skips a tool | Runner fills the gap deterministically and logs it | Handled |
-| External APIs unavailable | Planner always completes from the curated dataset; live sources attach at the documented extension points | Roadmap |
+| Trip starts more than 16 days out | Weather notes show the month's typical highs instead of a forecast | Handled |
+| Weather service down or slow | Falls back to seasonal averages; never blocks the plan | Handled |
+| Google Routes or Overpass unreachable, rate-limited or returning bad data | Leg estimates and curated restaurants are used; a warning goes to the log, nothing to the traveller | Handled |
+| Live APIs enabled without a Google key | Routes stays off, Overpass and weather still run | Handled |
+| Live feed written from parallel worker threads | Events are collected and drawn from the main thread, so Streamlit's render order is never corrupted | Handled |

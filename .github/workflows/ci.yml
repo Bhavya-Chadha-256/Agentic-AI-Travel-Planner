@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest
+        env:
+          USE_WEATHER: "false"
+      - name: Smoke-test the Streamlit app headlessly
+        run: |
+          python - <<'EOF'
+          from streamlit.testing.v1 import AppTest
+          at = AppTest.from_file("app.py").run(timeout=120)
+          assert not at.exception, at.exception
+          at.button[0].click().run(timeout=180)
+          assert not at.exception, at.exception
+          assert any("Good to know" in m.value for m in at.markdown)
+          EOF
+        env:
+          USE_WEATHER: "false"
