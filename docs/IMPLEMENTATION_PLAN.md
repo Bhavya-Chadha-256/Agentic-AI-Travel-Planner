@@ -24,6 +24,9 @@
 | 4 | CrewAI mode | `planner/crewai_mode.py`: 5 role agents, 6 tools, sequential tasks with async research | Crew builds without a key; runs end-to-end with one | ✅ |
 | 5 | Streamlit UI | `app.py`: request box, mode switch, live agent trace, itinerary / budget / review tabs | Spec example runs in the browser | ✅ |
 | 6 | Docs + evaluation | `README.md`, `docs/EVALUATION.md` with real run output | Evaluation table filled from actual runs | ✅ |
+| 7 | Traveller-facing dashboard | `planner/ui.py`, `app.py`, `.streamlit/config.toml`: composer, route map, timelines, budget, checks, tips, download | Verified in a real browser; no engine names on the page | ✅ |
+| 8 | Live data with fallbacks | `planner/config.py`, `planner/tools/{weather,routes,places}.py`, start-date parsing, weather notes | Each source has disabled / success / failure tests; plan always completes | ✅ |
+| 9 | Tooling and docs | `cli.py`, `planner/compare.py`, `scripts/evaluate.py`, CI, `pyproject.toml`, `.env.example`, user guide, data sources, deployment, framework comparison | CI green; `python scripts/evaluate.py` reproduces the evaluation table | ✅ |
 
 ## Roadmap
 

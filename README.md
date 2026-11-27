@@ -6,7 +6,7 @@ Turns a natural-language travel request into a personalised, budget-checked, day
 
 > *"Plan a 4-day trip to Dubai with a budget of AED 5,000, excluding flights. I enjoy cultural attractions, local food, and beaches. I prefer affordable hotels and want to avoid crowded places."*
 
-→ A 4-day plan based in Deira (budget tier, metro-connected), 10 attraction stops across Al Fahidi, Al Seef, Jumeirah and the Marina, every crowded venue filtered out, lunch and dinner each day, metro/taxi legs with RTA fares, and a category-wise budget of **AED 1,290** — approved by the Review agent on the first pass.
+→ A 4-day plan based in Deira (budget tier, metro-connected), 12 stops across Al Fahidi, Bur Dubai and Jumeirah, every crowded venue filtered out, lunch and dinner each day, metro/taxi legs with RTA fares, and a category-wise budget of **AED 1,198** — approved by the Review agent on the first pass.
 
 ## What it does
 
@@ -107,10 +107,11 @@ CI runs the suite and a headless run of the app on every push.
 
 | Request | What you'll see |
 |---|---|
-| The spec example above | Approved on the first review, AED 1,290 of AED 5,000 |
-| *3 days, AED 1,200, culture and beaches* | Review rejects (over budget) → hotel capped → **approved at AED 937** |
-| *5 days, AED 300, culture* | Three revisions bring AED 2,882 down to AED 1,486; still over, so the plan ships with three priced alternatives |
-| *7 days for 4 people, AED 12,000, beaches, nature, adventure* | Group pricing (2 rooms, ×4 food and tickets), AED 11,559 approved |
+| The spec example above | Approved on the first review, AED 1,198 of AED 5,000 |
+| *3 days, AED 1,200, culture and beaches* | Review rejects (over budget) → hotel capped → **approved at AED 903** |
+| *5 days, AED 300, culture* | Three revisions bring AED 2,602 down to AED 1,794; still over, so the plan ships with three priced alternatives |
+| *7 days for 4 people, AED 12,000, beaches, nature, adventure* | Group pricing (2 rooms, ×4 food and tickets); AED 15,343 first draft tuned to **AED 9,890** and approved |
+| *Dubai trip, I like beaches* (no days, no budget) | Assumes 3 days, skips the budget check and says so |
 | *10-day trip* or *Abu Dhabi* | Friendly scope message, no crash |
 
 ## Data

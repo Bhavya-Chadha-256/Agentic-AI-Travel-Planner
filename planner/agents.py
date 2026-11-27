@@ -31,6 +31,7 @@ from planner.schemas import (
 MAX_REVISIONS = 3
 DAY_START, DAY_END = time(9, 30), time(22, 0)
 LUNCH_AT, DINNER_AT = time(13, 0), time(19, 30)
+LUNCH_EARLIEST, LUNCH_MUST_END, DINNER_LATEST_START = time(12, 0), time(14, 0), time(20, 30)
 CROWD_THRESHOLD = 4
 BREAKFAST_AED = 25.0
 USD_TO_AED = 3.6725
@@ -270,10 +271,16 @@ class _DayBuilder:
     def reset(self, start_from: Place | Hotel) -> None:
         self.items, self.clock, self.previous = [], DAY_START, start_from
 
-    def _place(self, place: Place, kind: str, earliest: time) -> bool:
+    def _projection(self, place: Place, earliest: time) -> tuple[Leg, time, time]:
         leg = travel_leg(self.previous, place, self.data)
         start = max(_add_minutes(earliest, leg.duration_min), place.opens)
-        end = _add_minutes(start, place.duration_min)
+        return leg, start, _add_minutes(start, place.duration_min)
+
+    def _has(self, kind: str) -> bool:
+        return any(item.kind == kind for item in self.items)
+
+    def _place(self, place: Place, kind: str, earliest: time) -> bool:
+        leg, start, end = self._projection(place, earliest)
         if end > place.closes or end > DAY_END:
             return False
         self.items.append(ScheduledItem(place=place, kind=kind, start=start, end=end, leg_in=leg))
@@ -281,20 +288,25 @@ class _DayBuilder:
         return True
 
     def meal(self, kind: str, earliest: time) -> None:
+        """Nearest restaurant that fits the slot; tries the closest few so one that is closed does not cost the meal."""
         options = [rest for rest in self.restaurants if rest.id not in self.used_restaurants] or self.restaurants
-        if not options:
-            return
-        nearest = min(options, key=lambda rest: _distance(self.previous, rest))
-        if self._place(nearest, kind, max(self.clock, earliest)):
-            self.used_restaurants.append(nearest.id)
+        for candidate in sorted(options, key=lambda rest: _distance(self.previous, rest))[:6]:
+            if self._place(candidate, kind, max(self.clock, earliest)):
+                self.used_restaurants.append(candidate.id)
+                return
 
-    def attraction(self, place: Place) -> None:
-        if self.clock >= LUNCH_AT and not any(item.kind == "lunch" for item in self.items):
-            self.meal("lunch", LUNCH_AT)
-        self._place(place, "attraction", self.clock)
+    def attraction(self, place: Place) -> bool:
+        """Place a stop, keeping lunch and dinner slots free around it. False when it does not fit today."""
+        _, start, end = self._projection(place, self.clock)
+        if not self._has("lunch") and (start >= LUNCH_AT or end > LUNCH_MUST_END):
+            self.meal("lunch", LUNCH_EARLIEST)
+            _, start, end = self._projection(place, self.clock)
+        if not self._has("dinner") and end > DINNER_LATEST_START:
+            return False  # would leave no room for dinner; the stop can go on another day
+        return self._place(place, "attraction", self.clock)
 
     def finish(self) -> None:
-        if not any(item.kind == "lunch" for item in self.items):
+        if not self._has("lunch"):
             self.meal("lunch", LUNCH_AT)
         self.meal("dinner", DINNER_AT)
 
@@ -321,10 +333,13 @@ def build_schedule(context: PlanContext, found: dict[str, list[Place]], hotel: H
     builder = _DayBuilder(context, found, hotel)
     weather_notes = weather_tool.advisories(weather_tool.forecast(context.request.start_date, context.request.days, get_settings()))
     days: list[DayPlan] = []
+    retried: set[str] = set()
     for day in range(1, context.request.days + 1):
         builder.reset(context.data.airport if day == 1 else hotel)
         for place in _pick_for_day(pool, hotel, limit):
-            builder.attraction(place)
+            if not builder.attraction(place) and place.id not in retried:
+                retried.add(place.id)
+                pool.append(place)  # one more chance on a later day
         builder.finish()
         attractions_today = [item for item in builder.items if item.kind == "attraction"]
         notes = weather_notes.get(day, []) + ([] if len(attractions_today) >= limit else [f"Free time: relax near {hotel.area}"])

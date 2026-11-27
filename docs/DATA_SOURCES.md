@@ -14,9 +14,9 @@ The planner always starts from this file and always completes with it, whether o
 
 | Section | Records | Fields that matter | Source basis |
 |---|---|---|---|
-| `attractions` | 21 across 8 neighbourhoods (Al Fahidi / Bur Dubai, Deira, Al Seef, Jumeirah, Dubai Marina / JBR, Downtown, Al Barsha, Al Quoz) | tags, cost, duration, crowd level, rating, opening hours, metro access, indoor/outdoor | Visit Dubai listings; ticket prices from each venue's official site where marked `verified` |
-| `restaurants` | 12, AED 20–220 per person | cost, tags, hours, location | Public listings; prices are typical per-person estimates |
-| `hotels` | 6 across three tiers (budget ≤ AED 210, mid ≈ AED 450, luxury ≈ AED 1,400 per night) | nightly rate, area, metro access, what each is good for | Typical shoulder-season rates; marked `estimated` |
+| `attractions` | 40 across 14 neighbourhoods — Al Fahidi / Bur Dubai, Deira, Al Seef, Jumeirah, Dubai Marina / JBR, Downtown, Al Barsha, Al Quoz, Palm Jumeirah, Zabeel, Trade Centre, Jaddaf, Ras Al Khor, Bur Dubai creekside — half of them free | tags, cost, duration, crowd level, rating, opening hours, metro access, indoor/outdoor | Visit Dubai listings; ticket prices from each venue's official site where marked `verified` |
+| `restaurants` | 21, AED 20–350 per person, from shawarma stands to creekside and pier dining | cost, tags, hours, location | Public listings; prices are typical per-person estimates |
+| `hotels` | 14 across three tiers (budget AED 150–210, mid AED 340–480, luxury AED 1,100–1,800 per night) in nine areas | nightly rate, area, metro access, what each is good for | Typical shoulder-season rates; marked `estimated` |
 | `fares` | RTA metro zone fares (Nol Silver), taxi flag-fall, per-km and minimum fares, airport taxi flag-fall | — | [rta.ae](https://www.rta.ae) |
 | `airport` | DXB | coordinates, metro access | — |
 

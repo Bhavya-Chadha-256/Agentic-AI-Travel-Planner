@@ -1,56 +1,1504 @@
 {
   "fares": {
-    "metro_zone_fares_aed": {"1": 3.0, "2": 5.0, "3": 7.5},
+    "metro_zone_fares_aed": {
+      "1": 3.0,
+      "2": 5.0,
+      "3": 7.5
+    },
     "taxi_base_aed": 5.0,
     "taxi_per_km_aed": 1.97,
     "taxi_min_aed": 12.0,
     "airport_taxi_base_aed": 25.0,
     "source_url": "https://www.rta.ae"
   },
-  "airport": {"id": "DXB", "name": "Dubai International Airport", "area": "Deira", "lat": 25.2532, "lon": 55.3657, "near_metro": true},
+  "airport": {
+    "id": "DXB",
+    "name": "Dubai International Airport",
+    "area": "Deira",
+    "lat": 25.2532,
+    "lon": 55.3657,
+    "near_metro": true
+  },
   "hotels": [
-    {"id": "h_rove_laqua", "name": "Rove La Mer-style budget hotel", "area": "Al Fahidi / Bur Dubai", "lat": 25.2606, "lon": 55.2974, "tier": "budget", "nightly_aed": 180, "near_metro": true, "good_for": ["culture", "food"], "provenance": "estimated"},
-    {"id": "h_deira_budget", "name": "Deira Creekside budget hotel", "area": "Deira", "lat": 25.2694, "lon": 55.3094, "tier": "budget", "nightly_aed": 150, "near_metro": true, "good_for": ["culture", "food", "shopping"], "provenance": "estimated"},
-    {"id": "h_barsha_budget", "name": "Al Barsha budget hotel", "area": "Al Barsha", "lat": 25.1125, "lon": 55.1963, "tier": "budget", "nightly_aed": 210, "near_metro": true, "good_for": ["shopping", "beach"], "provenance": "estimated"},
-    {"id": "h_jbr_mid", "name": "JBR beachfront mid-range hotel", "area": "Dubai Marina / JBR", "lat": 25.0790, "lon": 55.1340, "tier": "mid", "nightly_aed": 420, "near_metro": true, "good_for": ["beach", "nightlife"], "provenance": "estimated"},
-    {"id": "h_downtown_mid", "name": "Downtown mid-range hotel", "area": "Downtown", "lat": 25.1930, "lon": 55.2760, "tier": "mid", "nightly_aed": 480, "near_metro": true, "good_for": ["shopping", "nightlife"], "provenance": "estimated"},
-    {"id": "h_jumeirah_lux", "name": "Jumeirah beach resort", "area": "Jumeirah", "lat": 25.1413, "lon": 55.1853, "tier": "luxury", "nightly_aed": 1400, "near_metro": false, "good_for": ["beach", "family"], "provenance": "estimated"}
+    {
+      "id": "h_rove_laqua",
+      "name": "Rove La Mer-style budget hotel",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2606,
+      "lon": 55.2974,
+      "tier": "budget",
+      "nightly_aed": 180,
+      "near_metro": true,
+      "good_for": [
+        "culture",
+        "food"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_deira_budget",
+      "name": "Deira Creekside budget hotel",
+      "area": "Deira",
+      "lat": 25.2694,
+      "lon": 55.3094,
+      "tier": "budget",
+      "nightly_aed": 150,
+      "near_metro": true,
+      "good_for": [
+        "culture",
+        "food",
+        "shopping"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_barsha_budget",
+      "name": "Al Barsha budget hotel",
+      "area": "Al Barsha",
+      "lat": 25.1125,
+      "lon": 55.1963,
+      "tier": "budget",
+      "nightly_aed": 210,
+      "near_metro": true,
+      "good_for": [
+        "shopping",
+        "beach"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_jbr_mid",
+      "name": "JBR beachfront mid-range hotel",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.079,
+      "lon": 55.134,
+      "tier": "mid",
+      "nightly_aed": 420,
+      "near_metro": true,
+      "good_for": [
+        "beach",
+        "nightlife"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_downtown_mid",
+      "name": "Downtown mid-range hotel",
+      "area": "Downtown",
+      "lat": 25.193,
+      "lon": 55.276,
+      "tier": "mid",
+      "nightly_aed": 480,
+      "near_metro": true,
+      "good_for": [
+        "shopping",
+        "nightlife"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_jumeirah_lux",
+      "name": "Jumeirah beach resort",
+      "area": "Jumeirah",
+      "lat": 25.1413,
+      "lon": 55.1853,
+      "tier": "luxury",
+      "nightly_aed": 1400,
+      "near_metro": false,
+      "good_for": [
+        "beach",
+        "family"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_karama_budget",
+      "name": "Karama budget hotel",
+      "area": "Karama",
+      "lat": 25.244,
+      "lon": 55.303,
+      "tier": "budget",
+      "nightly_aed": 170,
+      "near_metro": true,
+      "good_for": [
+        "food",
+        "culture"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_bur_dubai_mid",
+      "name": "Bur Dubai mid-range hotel",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.256,
+      "lon": 55.295,
+      "tier": "mid",
+      "nightly_aed": 380,
+      "near_metro": true,
+      "good_for": [
+        "culture",
+        "food",
+        "shopping"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_deira_mid",
+      "name": "Deira Creek-view mid-range hotel",
+      "area": "Deira",
+      "lat": 25.265,
+      "lon": 55.315,
+      "tier": "mid",
+      "nightly_aed": 350,
+      "near_metro": true,
+      "good_for": [
+        "culture",
+        "food",
+        "shopping"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_jlt_mid",
+      "name": "JLT mid-range hotel",
+      "area": "Jumeirah Lakes Towers",
+      "lat": 25.07,
+      "lon": 55.143,
+      "tier": "mid",
+      "nightly_aed": 340,
+      "near_metro": true,
+      "good_for": [
+        "nightlife",
+        "beach"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_business_bay_mid",
+      "name": "Business Bay mid-range hotel",
+      "area": "Business Bay",
+      "lat": 25.185,
+      "lon": 55.265,
+      "tier": "mid",
+      "nightly_aed": 400,
+      "near_metro": true,
+      "good_for": [
+        "shopping",
+        "nightlife"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_marina_lux",
+      "name": "Dubai Marina luxury hotel",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.08,
+      "lon": 55.14,
+      "tier": "luxury",
+      "nightly_aed": 1100,
+      "near_metro": true,
+      "good_for": [
+        "beach",
+        "nightlife"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_downtown_lux",
+      "name": "Downtown luxury hotel",
+      "area": "Downtown",
+      "lat": 25.195,
+      "lon": 55.275,
+      "tier": "luxury",
+      "nightly_aed": 1600,
+      "near_metro": true,
+      "good_for": [
+        "shopping",
+        "nightlife",
+        "adventure"
+      ],
+      "provenance": "estimated"
+    },
+    {
+      "id": "h_palm_lux",
+      "name": "Palm Jumeirah resort",
+      "area": "Palm Jumeirah",
+      "lat": 25.13,
+      "lon": 55.117,
+      "tier": "luxury",
+      "nightly_aed": 1800,
+      "near_metro": false,
+      "good_for": [
+        "beach",
+        "family"
+      ],
+      "provenance": "estimated"
+    }
   ],
   "attractions": [
-    {"id": "a_fahidi", "name": "Al Fahidi Historical District", "area": "Al Fahidi / Bur Dubai", "lat": 25.2637, "lon": 55.2972, "tags": ["culture"], "cost_aed": 0, "duration_min": 90, "crowd_level": 2, "rating": 4.6, "opens": "09:00", "closes": "20:00", "near_metro": true, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_dubai_museum", "name": "Al Shindagha Museum", "area": "Al Fahidi / Bur Dubai", "lat": 25.2685, "lon": 55.2935, "tags": ["culture"], "cost_aed": 50, "duration_min": 120, "crowd_level": 2, "rating": 4.5, "opens": "10:00", "closes": "20:00", "near_metro": true, "indoor": true, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_coffee_museum", "name": "Coffee Museum", "area": "Al Fahidi / Bur Dubai", "lat": 25.2640, "lon": 55.2980, "tags": ["culture", "food"], "cost_aed": 0, "duration_min": 45, "crowd_level": 1, "rating": 4.4, "opens": "09:00", "closes": "17:00", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "a_abra", "name": "Abra ride across Dubai Creek", "area": "Al Fahidi / Bur Dubai", "lat": 25.2645, "lon": 55.3012, "tags": ["culture"], "cost_aed": 1, "duration_min": 20, "crowd_level": 3, "rating": 4.7, "opens": "06:00", "closes": "23:00", "near_metro": true, "indoor": false, "provenance": "verified", "source_url": "https://www.rta.ae"},
-    {"id": "a_gold_souk", "name": "Gold & Spice Souks", "area": "Deira", "lat": 25.2724, "lon": 55.3003, "tags": ["culture", "shopping"], "cost_aed": 0, "duration_min": 90, "crowd_level": 4, "rating": 4.3, "opens": "10:00", "closes": "22:00", "near_metro": true, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_al_seef", "name": "Al Seef Heritage Waterfront", "area": "Al Seef", "lat": 25.2588, "lon": 55.3037, "tags": ["culture", "food"], "cost_aed": 0, "duration_min": 90, "crowd_level": 3, "rating": 4.5, "opens": "10:00", "closes": "23:00", "near_metro": true, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_etihad_museum", "name": "Etihad Museum", "area": "Jumeirah", "lat": 25.2399, "lon": 55.2721, "tags": ["culture"], "cost_aed": 25, "duration_min": 90, "crowd_level": 1, "rating": 4.5, "opens": "10:00", "closes": "20:00", "near_metro": false, "indoor": true, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_jumeirah_mosque", "name": "Jumeirah Mosque guided visit", "area": "Jumeirah", "lat": 25.2339, "lon": 55.2654, "tags": ["culture"], "cost_aed": 40, "duration_min": 75, "crowd_level": 2, "rating": 4.7, "opens": "10:00", "closes": "14:00", "near_metro": false, "indoor": true, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_kite_beach", "name": "Kite Beach", "area": "Jumeirah", "lat": 25.1710, "lon": 55.2075, "tags": ["beach"], "cost_aed": 0, "duration_min": 150, "crowd_level": 3, "rating": 4.6, "opens": "06:00", "closes": "22:00", "near_metro": false, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_la_mer", "name": "La Mer Beach", "area": "Jumeirah", "lat": 25.2290, "lon": 55.2630, "tags": ["beach", "food"], "cost_aed": 0, "duration_min": 150, "crowd_level": 3, "rating": 4.5, "opens": "06:00", "closes": "22:00", "near_metro": false, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_jumeirah_beach", "name": "Jumeirah Public Beach", "area": "Jumeirah", "lat": 25.2027, "lon": 55.2374, "tags": ["beach"], "cost_aed": 0, "duration_min": 150, "crowd_level": 2, "rating": 4.4, "opens": "06:00", "closes": "22:00", "near_metro": false, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_jbr_beach", "name": "JBR Beach & The Walk", "area": "Dubai Marina / JBR", "lat": 25.0780, "lon": 55.1330, "tags": ["beach", "food", "nightlife"], "cost_aed": 0, "duration_min": 150, "crowd_level": 4, "rating": 4.5, "opens": "06:00", "closes": "23:00", "near_metro": true, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_al_sufouh", "name": "Al Sufouh (Secret) Beach", "area": "Dubai Marina / JBR", "lat": 25.1105, "lon": 55.1536, "tags": ["beach", "nature"], "cost_aed": 0, "duration_min": 120, "crowd_level": 1, "rating": 4.4, "opens": "06:00", "closes": "20:00", "near_metro": false, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "a_marina_walk", "name": "Dubai Marina Walk", "area": "Dubai Marina / JBR", "lat": 25.0760, "lon": 55.1390, "tags": ["nightlife", "food"], "cost_aed": 0, "duration_min": 90, "crowd_level": 3, "rating": 4.4, "opens": "06:00", "closes": "23:59", "near_metro": true, "indoor": false, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_burj_khalifa", "name": "Burj Khalifa At the Top (124/125)", "area": "Downtown", "lat": 25.1972, "lon": 55.2744, "tags": ["adventure", "family"], "cost_aed": 169, "duration_min": 120, "crowd_level": 5, "rating": 4.7, "opens": "08:30", "closes": "23:00", "near_metro": true, "indoor": true, "provenance": "verified", "source_url": "https://www.burjkhalifa.ae"},
-    {"id": "a_dubai_mall", "name": "Dubai Mall & Fountain show", "area": "Downtown", "lat": 25.1985, "lon": 55.2796, "tags": ["shopping", "family"], "cost_aed": 0, "duration_min": 150, "crowd_level": 5, "rating": 4.6, "opens": "10:00", "closes": "23:59", "near_metro": true, "indoor": true, "provenance": "verified", "source_url": "https://www.visitdubai.com"},
-    {"id": "a_dubai_frame", "name": "Dubai Frame", "area": "Deira", "lat": 25.2354, "lon": 55.3003, "tags": ["culture", "family"], "cost_aed": 50, "duration_min": 75, "crowd_level": 3, "rating": 4.6, "opens": "09:00", "closes": "21:00", "near_metro": false, "indoor": true, "provenance": "verified", "source_url": "https://www.dubaiframe.ae"},
-    {"id": "a_desert_safari", "name": "Desert safari (shared)", "area": "Al Barsha", "lat": 25.1125, "lon": 55.1963, "tags": ["adventure", "nature", "food"], "cost_aed": 150, "duration_min": 300, "crowd_level": 3, "rating": 4.6, "opens": "15:00", "closes": "21:30", "near_metro": true, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "a_miracle_garden", "name": "Dubai Miracle Garden", "area": "Al Barsha", "lat": 25.0610, "lon": 55.2440, "tags": ["nature", "family"], "cost_aed": 95, "duration_min": 120, "crowd_level": 4, "rating": 4.5, "opens": "09:00", "closes": "21:00", "near_metro": false, "indoor": false, "provenance": "verified", "source_url": "https://www.dubaimiraclegarden.com"},
-    {"id": "a_alserkal", "name": "Alserkal Avenue art district", "area": "Al Quoz", "lat": 25.1430, "lon": 55.2270, "tags": ["culture"], "cost_aed": 0, "duration_min": 120, "crowd_level": 1, "rating": 4.5, "opens": "10:00", "closes": "19:00", "near_metro": false, "indoor": true, "provenance": "verified", "source_url": "https://alserkal.online"},
-    {"id": "a_global_village", "name": "Global Village", "area": "Al Barsha", "lat": 25.0690, "lon": 55.3060, "tags": ["culture", "food", "family"], "cost_aed": 25, "duration_min": 180, "crowd_level": 5, "rating": 4.5, "opens": "16:00", "closes": "23:59", "near_metro": false, "indoor": false, "provenance": "verified", "source_url": "https://www.globalvillage.ae"}
+    {
+      "id": "a_fahidi",
+      "name": "Al Fahidi Historical District",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2637,
+      "lon": 55.2972,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 2,
+      "rating": 4.6,
+      "opens": "09:00",
+      "closes": "20:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_dubai_museum",
+      "name": "Al Shindagha Museum",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2685,
+      "lon": 55.2935,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 50,
+      "duration_min": 120,
+      "crowd_level": 2,
+      "rating": 4.5,
+      "opens": "10:00",
+      "closes": "20:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_coffee_museum",
+      "name": "Coffee Museum",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.264,
+      "lon": 55.298,
+      "tags": [
+        "culture",
+        "food"
+      ],
+      "cost_aed": 0,
+      "duration_min": 45,
+      "crowd_level": 1,
+      "rating": 4.4,
+      "opens": "09:00",
+      "closes": "17:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_abra",
+      "name": "Abra ride across Dubai Creek",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2645,
+      "lon": 55.3012,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 1,
+      "duration_min": 20,
+      "crowd_level": 3,
+      "rating": 4.7,
+      "opens": "06:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.rta.ae"
+    },
+    {
+      "id": "a_gold_souk",
+      "name": "Gold & Spice Souks",
+      "area": "Deira",
+      "lat": 25.2724,
+      "lon": 55.3003,
+      "tags": [
+        "culture",
+        "shopping"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 4,
+      "rating": 4.3,
+      "opens": "10:00",
+      "closes": "22:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_al_seef",
+      "name": "Al Seef Heritage Waterfront",
+      "area": "Al Seef",
+      "lat": 25.2588,
+      "lon": 55.3037,
+      "tags": [
+        "culture",
+        "food"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 3,
+      "rating": 4.5,
+      "opens": "10:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_etihad_museum",
+      "name": "Etihad Museum",
+      "area": "Jumeirah",
+      "lat": 25.2399,
+      "lon": 55.2721,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 25,
+      "duration_min": 90,
+      "crowd_level": 1,
+      "rating": 4.5,
+      "opens": "10:00",
+      "closes": "20:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_jumeirah_mosque",
+      "name": "Jumeirah Mosque guided visit",
+      "area": "Jumeirah",
+      "lat": 25.2339,
+      "lon": 55.2654,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 40,
+      "duration_min": 75,
+      "crowd_level": 2,
+      "rating": 4.7,
+      "opens": "10:00",
+      "closes": "14:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_kite_beach",
+      "name": "Kite Beach",
+      "area": "Jumeirah",
+      "lat": 25.171,
+      "lon": 55.2075,
+      "tags": [
+        "beach"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 3,
+      "rating": 4.6,
+      "opens": "06:00",
+      "closes": "22:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_la_mer",
+      "name": "La Mer Beach",
+      "area": "Jumeirah",
+      "lat": 25.229,
+      "lon": 55.263,
+      "tags": [
+        "beach",
+        "food"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 3,
+      "rating": 4.5,
+      "opens": "06:00",
+      "closes": "22:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_jumeirah_beach",
+      "name": "Jumeirah Public Beach",
+      "area": "Jumeirah",
+      "lat": 25.2027,
+      "lon": 55.2374,
+      "tags": [
+        "beach"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 2,
+      "rating": 4.4,
+      "opens": "06:00",
+      "closes": "22:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_jbr_beach",
+      "name": "JBR Beach & The Walk",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.078,
+      "lon": 55.133,
+      "tags": [
+        "beach",
+        "food",
+        "nightlife"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 4,
+      "rating": 4.5,
+      "opens": "06:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_al_sufouh",
+      "name": "Al Sufouh (Secret) Beach",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.1105,
+      "lon": 55.1536,
+      "tags": [
+        "beach",
+        "nature"
+      ],
+      "cost_aed": 0,
+      "duration_min": 120,
+      "crowd_level": 1,
+      "rating": 4.4,
+      "opens": "06:00",
+      "closes": "20:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_marina_walk",
+      "name": "Dubai Marina Walk",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.076,
+      "lon": 55.139,
+      "tags": [
+        "nightlife",
+        "food"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "06:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_burj_khalifa",
+      "name": "Burj Khalifa At the Top (124/125)",
+      "area": "Downtown",
+      "lat": 25.1972,
+      "lon": 55.2744,
+      "tags": [
+        "adventure",
+        "family"
+      ],
+      "cost_aed": 169,
+      "duration_min": 120,
+      "crowd_level": 5,
+      "rating": 4.7,
+      "opens": "08:30",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.burjkhalifa.ae"
+    },
+    {
+      "id": "a_dubai_mall",
+      "name": "Dubai Mall & Fountain show",
+      "area": "Downtown",
+      "lat": 25.1985,
+      "lon": 55.2796,
+      "tags": [
+        "shopping",
+        "family"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 5,
+      "rating": 4.6,
+      "opens": "10:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_dubai_frame",
+      "name": "Dubai Frame",
+      "area": "Deira",
+      "lat": 25.2354,
+      "lon": 55.3003,
+      "tags": [
+        "culture",
+        "family"
+      ],
+      "cost_aed": 50,
+      "duration_min": 75,
+      "crowd_level": 3,
+      "rating": 4.6,
+      "opens": "09:00",
+      "closes": "21:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.dubaiframe.ae"
+    },
+    {
+      "id": "a_desert_safari",
+      "name": "Desert safari (shared)",
+      "area": "Al Barsha",
+      "lat": 25.1125,
+      "lon": 55.1963,
+      "tags": [
+        "adventure",
+        "nature",
+        "food"
+      ],
+      "cost_aed": 150,
+      "duration_min": 300,
+      "crowd_level": 3,
+      "rating": 4.6,
+      "opens": "15:00",
+      "closes": "21:30",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_miracle_garden",
+      "name": "Dubai Miracle Garden",
+      "area": "Al Barsha",
+      "lat": 25.061,
+      "lon": 55.244,
+      "tags": [
+        "nature",
+        "family"
+      ],
+      "cost_aed": 95,
+      "duration_min": 120,
+      "crowd_level": 4,
+      "rating": 4.5,
+      "opens": "09:00",
+      "closes": "21:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.dubaimiraclegarden.com"
+    },
+    {
+      "id": "a_alserkal",
+      "name": "Alserkal Avenue art district",
+      "area": "Al Quoz",
+      "lat": 25.143,
+      "lon": 55.227,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 0,
+      "duration_min": 120,
+      "crowd_level": 1,
+      "rating": 4.5,
+      "opens": "10:00",
+      "closes": "19:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://alserkal.online"
+    },
+    {
+      "id": "a_global_village",
+      "name": "Global Village",
+      "area": "Al Barsha",
+      "lat": 25.069,
+      "lon": 55.306,
+      "tags": [
+        "culture",
+        "food",
+        "family"
+      ],
+      "cost_aed": 25,
+      "duration_min": 180,
+      "crowd_level": 5,
+      "rating": 4.5,
+      "opens": "16:00",
+      "closes": "23:59",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.globalvillage.ae"
+    },
+    {
+      "id": "a_museum_future",
+      "name": "Museum of the Future",
+      "area": "Trade Centre",
+      "lat": 25.2193,
+      "lon": 55.282,
+      "tags": [
+        "adventure",
+        "culture"
+      ],
+      "cost_aed": 149,
+      "duration_min": 120,
+      "crowd_level": 5,
+      "rating": 4.7,
+      "opens": "10:00",
+      "closes": "19:30",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://museumofthefuture.ae"
+    },
+    {
+      "id": "a_jameel",
+      "name": "Jameel Arts Centre",
+      "area": "Jaddaf Waterfront",
+      "lat": 25.2235,
+      "lon": 55.3335,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 1,
+      "rating": 4.4,
+      "opens": "10:00",
+      "closes": "20:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://jameelartscentre.org"
+    },
+    {
+      "id": "a_creek_park",
+      "name": "Dubai Creek Park",
+      "area": "Bur Dubai",
+      "lat": 25.2365,
+      "lon": 55.3263,
+      "tags": [
+        "nature",
+        "family"
+      ],
+      "cost_aed": 5,
+      "duration_min": 120,
+      "crowd_level": 2,
+      "rating": 4.3,
+      "opens": "08:00",
+      "closes": "22:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.dubaiculture.gov.ae"
+    },
+    {
+      "id": "a_ras_al_khor",
+      "name": "Ras Al Khor flamingo hides",
+      "area": "Ras Al Khor",
+      "lat": 25.1946,
+      "lon": 55.3367,
+      "tags": [
+        "nature"
+      ],
+      "cost_aed": 0,
+      "duration_min": 60,
+      "crowd_level": 1,
+      "rating": 4.4,
+      "opens": "09:00",
+      "closes": "16:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_mall_emirates",
+      "name": "Mall of the Emirates",
+      "area": "Al Barsha",
+      "lat": 25.1181,
+      "lon": 55.2003,
+      "tags": [
+        "shopping",
+        "family"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 4,
+      "rating": 4.5,
+      "opens": "10:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.malloftheemirates.com"
+    },
+    {
+      "id": "a_ski_dubai",
+      "name": "Ski Dubai",
+      "area": "Al Barsha",
+      "lat": 25.1181,
+      "lon": 55.2003,
+      "tags": [
+        "adventure",
+        "family"
+      ],
+      "cost_aed": 250,
+      "duration_min": 150,
+      "crowd_level": 4,
+      "rating": 4.6,
+      "opens": "10:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.skidxb.com"
+    },
+    {
+      "id": "a_aquaventure",
+      "name": "Aquaventure Waterpark",
+      "area": "Palm Jumeirah",
+      "lat": 25.134,
+      "lon": 55.117,
+      "tags": [
+        "adventure",
+        "family",
+        "beach"
+      ],
+      "cost_aed": 329,
+      "duration_min": 300,
+      "crowd_level": 4,
+      "rating": 4.6,
+      "opens": "10:00",
+      "closes": "18:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.atlantis.com"
+    },
+    {
+      "id": "a_palm_boardwalk",
+      "name": "Palm Jumeirah Boardwalk",
+      "area": "Palm Jumeirah",
+      "lat": 25.129,
+      "lon": 55.117,
+      "tags": [
+        "nature",
+        "beach"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 2,
+      "rating": 4.3,
+      "opens": "06:00",
+      "closes": "23:59",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_jumeirah_arch",
+      "name": "Jumeirah Archaeological Site",
+      "area": "Jumeirah",
+      "lat": 25.2015,
+      "lon": 55.252,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 0,
+      "duration_min": 60,
+      "crowd_level": 1,
+      "rating": 4.2,
+      "opens": "08:00",
+      "closes": "20:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_textile_souk",
+      "name": "Textile Souk",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.263,
+      "lon": 55.296,
+      "tags": [
+        "shopping",
+        "culture"
+      ],
+      "cost_aed": 0,
+      "duration_min": 60,
+      "crowd_level": 3,
+      "rating": 4.3,
+      "opens": "10:00",
+      "closes": "22:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_xva",
+      "name": "XVA Gallery",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2642,
+      "lon": 55.2982,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 0,
+      "duration_min": 45,
+      "crowd_level": 1,
+      "rating": 4.4,
+      "opens": "10:00",
+      "closes": "18:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_black_palace",
+      "name": "Black Palace Beach",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.118,
+      "lon": 55.16,
+      "tags": [
+        "beach",
+        "nature"
+      ],
+      "cost_aed": 0,
+      "duration_min": 120,
+      "crowd_level": 1,
+      "rating": 4.3,
+      "opens": "06:00",
+      "closes": "19:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_umm_suqeim",
+      "name": "Umm Suqeim (Sunset) Beach",
+      "area": "Jumeirah",
+      "lat": 25.144,
+      "lon": 55.188,
+      "tags": [
+        "beach"
+      ],
+      "cost_aed": 0,
+      "duration_min": 150,
+      "crowd_level": 3,
+      "rating": 4.6,
+      "opens": "06:00",
+      "closes": "22:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.visitdubai.com"
+    },
+    {
+      "id": "a_al_mamzar",
+      "name": "Al Mamzar Beach Park",
+      "area": "Deira",
+      "lat": 25.303,
+      "lon": 55.348,
+      "tags": [
+        "beach",
+        "family",
+        "nature"
+      ],
+      "cost_aed": 5,
+      "duration_min": 180,
+      "crowd_level": 2,
+      "rating": 4.4,
+      "opens": "08:00",
+      "closes": "22:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.dm.gov.ae"
+    },
+    {
+      "id": "a_garden_glow",
+      "name": "Dubai Garden Glow",
+      "area": "Zabeel",
+      "lat": 25.232,
+      "lon": 55.308,
+      "tags": [
+        "family",
+        "nature",
+        "nightlife"
+      ],
+      "cost_aed": 75,
+      "duration_min": 120,
+      "crowd_level": 4,
+      "rating": 4.3,
+      "opens": "17:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.dubaigardenglow.com"
+    },
+    {
+      "id": "a_zabeel_park",
+      "name": "Zabeel Park",
+      "area": "Zabeel",
+      "lat": 25.232,
+      "lon": 55.308,
+      "tags": [
+        "nature",
+        "family"
+      ],
+      "cost_aed": 5,
+      "duration_min": 90,
+      "crowd_level": 2,
+      "rating": 4.3,
+      "opens": "08:00",
+      "closes": "22:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "verified",
+      "source_url": "https://www.dm.gov.ae"
+    },
+    {
+      "id": "a_bluewaters",
+      "name": "Bluewaters Island & Ain Dubai",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.081,
+      "lon": 55.12,
+      "tags": [
+        "nightlife",
+        "family"
+      ],
+      "cost_aed": 0,
+      "duration_min": 90,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "10:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "a_madinat",
+      "name": "Souk Madinat Jumeirah",
+      "area": "Jumeirah",
+      "lat": 25.133,
+      "lon": 55.185,
+      "tags": [
+        "shopping",
+        "culture",
+        "food"
+      ],
+      "cost_aed": 0,
+      "duration_min": 120,
+      "crowd_level": 3,
+      "rating": 4.5,
+      "opens": "10:00",
+      "closes": "23:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.jumeirah.com"
+    },
+    {
+      "id": "a_perfume",
+      "name": "Perfume House, Al Shindagha",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.268,
+      "lon": 55.293,
+      "tags": [
+        "culture"
+      ],
+      "cost_aed": 25,
+      "duration_min": 60,
+      "crowd_level": 1,
+      "rating": 4.3,
+      "opens": "10:00",
+      "closes": "20:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "verified",
+      "source_url": "https://www.dubaiculture.gov.ae"
+    }
   ],
   "restaurants": [
-    {"id": "r_arabian_tea", "name": "Arabian Tea House", "area": "Al Fahidi / Bur Dubai", "lat": 25.2641, "lon": 55.2978, "tags": ["food", "culture"], "cost_aed": 70, "duration_min": 60, "crowd_level": 3, "rating": 4.6, "opens": "08:00", "closes": "22:00", "near_metro": true, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "r_al_ustad", "name": "Al Ustad Special Kabab", "area": "Al Fahidi / Bur Dubai", "lat": 25.2590, "lon": 55.2920, "tags": ["food"], "cost_aed": 40, "duration_min": 60, "crowd_level": 3, "rating": 4.6, "opens": "12:00", "closes": "23:30", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "r_ravi", "name": "Ravi Restaurant (Satwa)", "area": "Jumeirah", "lat": 25.2306, "lon": 55.2726, "tags": ["food"], "cost_aed": 30, "duration_min": 50, "crowd_level": 3, "rating": 4.5, "opens": "05:00", "closes": "23:59", "near_metro": false, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "r_bu_qtair", "name": "Bu Qtair fish shack", "area": "Jumeirah", "lat": 25.1740, "lon": 55.2080, "tags": ["food", "beach"], "cost_aed": 60, "duration_min": 60, "crowd_level": 3, "rating": 4.5, "opens": "11:30", "closes": "23:00", "near_metro": false, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "r_al_mallah", "name": "Al Mallah (Satwa)", "area": "Jumeirah", "lat": 25.2290, "lon": 55.2740, "tags": ["food"], "cost_aed": 35, "duration_min": 45, "crowd_level": 3, "rating": 4.4, "opens": "07:00", "closes": "23:59", "near_metro": false, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "r_bait_al_wakeel", "name": "Bait Al Wakeel (creekside)", "area": "Al Fahidi / Bur Dubai", "lat": 25.2650, "lon": 55.3000, "tags": ["food", "culture"], "cost_aed": 90, "duration_min": 75, "crowd_level": 2, "rating": 4.3, "opens": "11:00", "closes": "23:00", "near_metro": true, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "r_al_fanar", "name": "Al Fanar Emirati restaurant (Al Seef)", "area": "Al Seef", "lat": 25.2585, "lon": 55.3040, "tags": ["food", "culture"], "cost_aed": 110, "duration_min": 75, "crowd_level": 3, "rating": 4.4, "opens": "08:00", "closes": "23:00", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "r_deira_shawarma", "name": "Deira shawarma stand", "area": "Deira", "lat": 25.2710, "lon": 55.3080, "tags": ["food"], "cost_aed": 20, "duration_min": 30, "crowd_level": 3, "rating": 4.3, "opens": "10:00", "closes": "23:59", "near_metro": true, "indoor": false, "provenance": "estimated", "source_url": null},
-    {"id": "r_operation_falafel", "name": "Operation: Falafel (JBR)", "area": "Dubai Marina / JBR", "lat": 25.0785, "lon": 55.1335, "tags": ["food", "beach"], "cost_aed": 45, "duration_min": 45, "crowd_level": 3, "rating": 4.3, "opens": "08:00", "closes": "23:59", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "r_pier7", "name": "Pier 7 marina dining", "area": "Dubai Marina / JBR", "lat": 25.0776, "lon": 55.1404, "tags": ["food", "nightlife"], "cost_aed": 220, "duration_min": 90, "crowd_level": 3, "rating": 4.4, "opens": "12:00", "closes": "23:59", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "r_downtown_cafe", "name": "Downtown cafe", "area": "Downtown", "lat": 25.1950, "lon": 55.2770, "tags": ["food"], "cost_aed": 65, "duration_min": 60, "crowd_level": 4, "rating": 4.2, "opens": "08:00", "closes": "23:00", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null},
-    {"id": "r_barsha_dhaba", "name": "Al Barsha dhaba", "area": "Al Barsha", "lat": 25.1130, "lon": 55.1980, "tags": ["food"], "cost_aed": 35, "duration_min": 45, "crowd_level": 2, "rating": 4.3, "opens": "11:00", "closes": "23:59", "near_metro": true, "indoor": true, "provenance": "estimated", "source_url": null}
+    {
+      "id": "r_arabian_tea",
+      "name": "Arabian Tea House",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2641,
+      "lon": 55.2978,
+      "tags": [
+        "food",
+        "culture"
+      ],
+      "cost_aed": 70,
+      "duration_min": 60,
+      "crowd_level": 3,
+      "rating": 4.6,
+      "opens": "08:00",
+      "closes": "22:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_al_ustad",
+      "name": "Al Ustad Special Kabab",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.259,
+      "lon": 55.292,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 40,
+      "duration_min": 60,
+      "crowd_level": 3,
+      "rating": 4.6,
+      "opens": "12:00",
+      "closes": "23:30",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_ravi",
+      "name": "Ravi Restaurant (Satwa)",
+      "area": "Jumeirah",
+      "lat": 25.2306,
+      "lon": 55.2726,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 30,
+      "duration_min": 50,
+      "crowd_level": 3,
+      "rating": 4.5,
+      "opens": "05:00",
+      "closes": "23:59",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_bu_qtair",
+      "name": "Bu Qtair fish shack",
+      "area": "Jumeirah",
+      "lat": 25.174,
+      "lon": 55.208,
+      "tags": [
+        "food",
+        "beach"
+      ],
+      "cost_aed": 60,
+      "duration_min": 60,
+      "crowd_level": 3,
+      "rating": 4.5,
+      "opens": "11:30",
+      "closes": "23:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_al_mallah",
+      "name": "Al Mallah (Satwa)",
+      "area": "Jumeirah",
+      "lat": 25.229,
+      "lon": 55.274,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 35,
+      "duration_min": 45,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "07:00",
+      "closes": "23:59",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_bait_al_wakeel",
+      "name": "Bait Al Wakeel (creekside)",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.265,
+      "lon": 55.3,
+      "tags": [
+        "food",
+        "culture"
+      ],
+      "cost_aed": 90,
+      "duration_min": 75,
+      "crowd_level": 2,
+      "rating": 4.3,
+      "opens": "11:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_al_fanar",
+      "name": "Al Fanar Emirati restaurant (Al Seef)",
+      "area": "Al Seef",
+      "lat": 25.2585,
+      "lon": 55.304,
+      "tags": [
+        "food",
+        "culture"
+      ],
+      "cost_aed": 110,
+      "duration_min": 75,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "08:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_deira_shawarma",
+      "name": "Deira shawarma stand",
+      "area": "Deira",
+      "lat": 25.271,
+      "lon": 55.308,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 20,
+      "duration_min": 30,
+      "crowd_level": 3,
+      "rating": 4.3,
+      "opens": "10:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_operation_falafel",
+      "name": "Operation: Falafel (JBR)",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.0785,
+      "lon": 55.1335,
+      "tags": [
+        "food",
+        "beach"
+      ],
+      "cost_aed": 45,
+      "duration_min": 45,
+      "crowd_level": 3,
+      "rating": 4.3,
+      "opens": "08:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_pier7",
+      "name": "Pier 7 marina dining",
+      "area": "Dubai Marina / JBR",
+      "lat": 25.0776,
+      "lon": 55.1404,
+      "tags": [
+        "food",
+        "nightlife"
+      ],
+      "cost_aed": 220,
+      "duration_min": 90,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "12:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_downtown_cafe",
+      "name": "Downtown cafe",
+      "area": "Downtown",
+      "lat": 25.195,
+      "lon": 55.277,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 65,
+      "duration_min": 60,
+      "crowd_level": 4,
+      "rating": 4.2,
+      "opens": "08:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_barsha_dhaba",
+      "name": "Al Barsha dhaba",
+      "area": "Al Barsha",
+      "lat": 25.113,
+      "lon": 55.198,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 35,
+      "duration_min": 45,
+      "crowd_level": 2,
+      "rating": 4.3,
+      "opens": "11:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_al_khayma",
+      "name": "Al Khayma Heritage Restaurant",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.2635,
+      "lon": 55.299,
+      "tags": [
+        "food",
+        "culture"
+      ],
+      "cost_aed": 85,
+      "duration_min": 75,
+      "crowd_level": 2,
+      "rating": 4.5,
+      "opens": "08:00",
+      "closes": "23:00",
+      "near_metro": true,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_sind_punjab",
+      "name": "Sind Punjab (Meena Bazaar)",
+      "area": "Al Fahidi / Bur Dubai",
+      "lat": 25.26,
+      "lon": 55.293,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 35,
+      "duration_min": 45,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "11:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_aroos",
+      "name": "Aroos Damascus",
+      "area": "Deira",
+      "lat": 25.276,
+      "lon": 55.319,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 45,
+      "duration_min": 60,
+      "crowd_level": 3,
+      "rating": 4.5,
+      "opens": "08:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_tawasol",
+      "name": "Al Tawasol (Yemeni)",
+      "area": "Deira",
+      "lat": 25.27,
+      "lon": 55.325,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 50,
+      "duration_min": 60,
+      "crowd_level": 2,
+      "rating": 4.4,
+      "opens": "12:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_pierchic",
+      "name": "Pierchic",
+      "area": "Jumeirah",
+      "lat": 25.133,
+      "lon": 55.185,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 350,
+      "duration_min": 90,
+      "crowd_level": 2,
+      "rating": 4.6,
+      "opens": "12:30",
+      "closes": "23:00",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_logma",
+      "name": "Logma (Emirati, Boxpark)",
+      "area": "Jumeirah",
+      "lat": 25.21,
+      "lon": 55.25,
+      "tags": [
+        "food",
+        "culture"
+      ],
+      "cost_aed": 65,
+      "duration_min": 60,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "08:00",
+      "closes": "23:00",
+      "near_metro": false,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_salt",
+      "name": "SALT food truck, Kite Beach",
+      "area": "Jumeirah",
+      "lat": 25.171,
+      "lon": 55.2075,
+      "tags": [
+        "food",
+        "beach"
+      ],
+      "cost_aed": 45,
+      "duration_min": 45,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "12:00",
+      "closes": "23:59",
+      "near_metro": false,
+      "indoor": false,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_ashas",
+      "name": "Asha's",
+      "area": "Downtown",
+      "lat": 25.197,
+      "lon": 55.279,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 160,
+      "duration_min": 90,
+      "crowd_level": 3,
+      "rating": 4.4,
+      "opens": "12:00",
+      "closes": "23:30",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    },
+    {
+      "id": "r_filli",
+      "name": "Filli Cafe",
+      "area": "Al Barsha",
+      "lat": 25.112,
+      "lon": 55.2,
+      "tags": [
+        "food"
+      ],
+      "cost_aed": 25,
+      "duration_min": 30,
+      "crowd_level": 2,
+      "rating": 4.3,
+      "opens": "07:00",
+      "closes": "23:59",
+      "near_metro": true,
+      "indoor": true,
+      "provenance": "estimated",
+      "source_url": null
+    }
   ]
 }
