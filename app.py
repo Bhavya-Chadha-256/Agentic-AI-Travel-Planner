@@ -1,29 +1,32 @@
-"""Dubai AI Travel Planner — Streamlit front end for the LangGraph and CrewAI modes."""
+"""Dubai AI Travel Planner — traveller-facing app."""
 
 from __future__ import annotations
 
 import logging
 import os
-import threading
 
 import streamlit as st
 
-from planner import llm
+from planner import llm, ui
 from planner.agents import UnsupportedRequestError
 from planner.schemas import AgentEvent, Itinerary
 
-PRESETS = {
-    "Spec example": ("Plan a 4-day trip to Dubai with a budget of AED 5,000, excluding flights. I enjoy cultural "
-                     "attractions, local food, and beaches. I prefer affordable hotels and want to avoid crowded places."),
-    "Tight budget (triggers a revision)": "Plan a 3-day trip to Dubai with a budget of AED 1,200. I love culture and beaches.",
-    "Impossible budget (stops at the revision cap)": "Plan a 5-day trip to Dubai with a budget of AED 300. I like culture.",
-    "Family week": "A 7-day Dubai trip for 4 people with AED 12,000, kids love beaches, nature and adventure.",
+INTEREST_OPTIONS = {
+    "🏛️ Culture & heritage": "cultural attractions", "🍢 Local food": "local food", "🏖️ Beaches": "beaches",
+    "🛍️ Shopping": "shopping", "🏜️ Adventure": "adventure", "🌿 Nature": "nature",
+    "🌃 Nightlife": "nightlife", "👨‍👩‍👧 Family fun": "family activities",
 }
-ICONS = {"Orchestrator": "🧭", "Destination Research": "🔎", "Logistics": "🗺️", "Budget": "💰", "Review": "✅", "Crew": "🤝"}
+STAY_OPTIONS = {"Affordable": "affordable", "Comfortable": "comfortable", "Luxury": "luxury"}
+QUICK_STARTS = {
+    "Culture & food, 4 days": ("Plan a 4-day trip to Dubai with a budget of AED 5,000, excluding flights. I enjoy cultural "
+                               "attractions, local food, and beaches. I prefer affordable hotels and want to avoid crowded places."),
+    "Shoestring weekend": "Plan a 3-day trip to Dubai with a budget of AED 1,200. I love culture and beaches.",
+    "Family beach week": "A 7-day Dubai trip for 4 people with AED 12,000, kids love beaches, nature and adventure.",
+}
 
 
 def load_secrets() -> None:
-    """Streamlit Cloud exposes secrets via st.secrets; mirror string values into the environment for the LLM layer."""
+    """Streamlit Cloud exposes secrets via st.secrets; mirror string values into the environment."""
     try:
         secrets = dict(st.secrets.items())
     except Exception as exc:  # no secrets file locally
@@ -34,115 +37,170 @@ def load_secrets() -> None:
             os.environ.setdefault(key, value)
 
 
-def sidebar() -> tuple[str, str]:
-    st.sidebar.title("Dubai AI Travel Planner")
-    mode = st.sidebar.radio("Orchestration framework", ["LangGraph", "CrewAI"], horizontal=True)
-    preset = st.sidebar.selectbox("Example requests", list(PRESETS))
-    st.sidebar.divider()
-    st.sidebar.caption(f"LLM: `{llm.model_name()}` — {'configured ✅' if llm.is_configured() else 'no key set'}")
-    st.sidebar.caption("Data: curated Dubai dataset · RTA fares · published attraction prices")
-    return mode, PRESETS[preset]
+def compose_request(days: int, budget: int, travelers: int, interests: list[str], stay: str, quiet: bool) -> str:  # craftsman-ignore: WARN-PY001
+    """Turn the composer's choices into the same plain-English request a traveller would type."""
+    wants = ", ".join(INTEREST_OPTIONS[label] for label in interests) or "a bit of everything"
+    budget_text = f" with a budget of AED {budget:,}" if budget else ""
+    group = f" for {travelers} people" if travelers > 1 else ""
+    text = f"Plan a {days}-day trip to Dubai{group}{budget_text}. I enjoy {wants}. I prefer {STAY_OPTIONS[stay]} hotels"
+    return text + (" and want to avoid crowded places." if quiet else ".")
 
 
-def render_header(itinerary: Itinerary) -> None:
-    request, budget = itinerary.request, itinerary.budget
+def composer() -> str | None:
+    """The trip composer. Returns the request text when the traveller asks for a plan."""
+    with st.container(border=True):
+        left, right = st.columns([3, 2])
+        with left:
+            days = st.slider("How many days?", 1, 7, 4)
+            budget = st.slider("Budget for the trip, excluding flights (AED)", 0, 20000, 5000, step=250,
+                               help="Set to 0 if you'd rather see what a trip costs first.")
+        with right:
+            travelers = st.slider("Travellers", 1, 8, 1)
+            stay = st.segmented_control("Where you'd like to stay", list(STAY_OPTIONS), default="Affordable")
+            quiet = st.toggle("Prefer quieter places", value=True)
+        interests = st.pills("What do you love?", list(INTEREST_OPTIONS), selection_mode="multi",
+                             default=list(INTEREST_OPTIONS)[:3])
+        free_text = st.text_area("Or say it in your own words", placeholder="e.g. Three nights in Dubai for a couple who love "
+                                 "street food and museums, around AED 3,000", height=80)
+        go = st.button("Plan my trip", type="primary", width="stretch")
+    st.caption("Quick starts")
+    cols = st.columns(len(QUICK_STARTS))
+    for col, (label, text) in zip(cols, QUICK_STARTS.items()):
+        if col.button(label, width="stretch"):
+            return text
+    if go:
+        return free_text.strip() or compose_request(days, budget, travelers, interests or [], stay or "Affordable", quiet)
+    return None
+
+
+def feed_line(event: AgentEvent) -> str:
+    return f'<div class="feed"><b>{ui.FRIENDLY_AGENT.get(event.agent, event.agent)}</b> — {event.summary}</div>'
+
+
+def plan_trip(text: str) -> Itinerary | None:
+    engine = st.query_params.get("engine", "graph")
+    feed: list[AgentEvent] = []  # planning runs on worker threads; only the main thread may draw
+    with st.status("Planning your trip…", expanded=True) as status:
+        try:
+            itinerary = _run(engine, text, feed.append)
+            st.markdown("".join(feed_line(event) for event in feed if event.kind == "output"), unsafe_allow_html=True)
+        except UnsupportedRequestError as exc:
+            status.update(label="We can't plan that one yet", state="error")
+            st.warning(f"{exc} Try a Dubai trip of one to seven days.")
+            return None
+        except Exception as exc:  # surfaced in the traveller's words; details stay in the server log
+            logging.exception("planning failed")
+            status.update(label="Something went wrong", state="error")
+            st.error(f"We couldn't finish this plan ({exc.__class__.__name__}). Try again, or simplify the request.")
+            return None
+        status.update(label="Your trip is ready", state="complete", expanded=False)
+    return itinerary
+
+
+def _run(engine: str, text: str, listener) -> Itinerary:  # noqa: ANN001
+    if engine == "crew":
+        from planner.crewai_mode import run_crewai
+
+        return run_crewai(text, listener)
+    from planner.langgraph_mode import run_langgraph
+
+    return run_langgraph(text, listener)
+
+
+def render_summary(itinerary: Itinerary) -> None:
+    request, budget, hotel = itinerary.request, itinerary.budget, itinerary.hotel
+    over = bool(budget.budget_aed) and budget.total_aed > budget.budget_aed
     cols = st.columns(4)
-    cols[0].metric("Days", request.days)
-    delta = f"{budget.total_aed - budget.budget_aed:+,.0f} vs budget" if budget.budget_aed else None
-    cols[1].metric("Total cost", f"AED {budget.total_aed:,.0f}", delta=delta, delta_color="inverse")
-    cols[2].metric("Hotel", itinerary.hotel.area, itinerary.hotel.tier)
-    cols[3].metric("Review", "Passed" if itinerary.review.passed else "Issues remain", f"{len(itinerary.snapshots)} pass(es)")
+    cols[0].markdown(ui.stat_html("Trip length", f"{request.days} days", f"{request.travelers} traveller{'s' if request.travelers > 1 else ''}"),
+                     unsafe_allow_html=True)
+    if budget.budget_aed:
+        left = budget.budget_aed - budget.total_aed
+        sub = f"AED {abs(left):,.0f} {'to spare' if left >= 0 else 'over your budget'}"
+        cols[1].markdown(ui.stat_html("Estimated cost", f"AED {budget.total_aed:,.0f}", sub, budget.total_aed / budget.budget_aed, over),
+                         unsafe_allow_html=True)
+    else:
+        cols[1].markdown(ui.stat_html("Estimated cost", f"AED {budget.total_aed:,.0f}", "all in, excluding flights"), unsafe_allow_html=True)
+    cols[2].markdown(ui.stat_html("Your stay", hotel.area, f"{hotel.name} · AED {hotel.nightly_aed:.0f}/night"), unsafe_allow_html=True)
+    stops = sum(1 for day in itinerary.days for item in day.items if item.kind == "attraction")
+    cols[3].markdown(ui.stat_html("Places", f"{stops} stops", "plus lunch and dinner every day"), unsafe_allow_html=True)
     if itinerary.narrative:
-        st.info(itinerary.narrative)
-    elif not llm.is_configured():
-        st.caption("Set an LLM key to get a written summary of the itinerary.")
+        st.markdown(f'<div class="card tip"><div class="body">{itinerary.narrative}</div></div>', unsafe_allow_html=True)
     if request.assumptions:
-        st.warning("Assumptions: " + "; ".join(request.assumptions))
+        st.caption("We assumed: " + "; ".join(request.assumptions))
 
 
 def render_days(itinerary: Itinerary) -> None:
-    hotel = itinerary.hotel
-    st.markdown(f"**Stay:** {hotel.name} — {hotel.area}, AED {hotel.nightly_aed:.0f}/night")
-    for day in itinerary.days:
-        with st.expander(f"Day {day.day} · {day.area_focus}", expanded=day.day == 1):
-            st.table([{"Time": f"{item.start:%H:%M}–{item.end:%H:%M}", "Stop": item.place.name, "Type": item.kind,
-                       "Area": item.place.area, "Cost (AED)": f"{item.place.cost_aed:.0f}",
-                       "Get there": (f"{item.leg_in.mode} · {item.leg_in.duration_min} min · AED {item.leg_in.cost_aed:.0f}"
-                                     if item.leg_in else "")} for item in day.items])
-            for note in day.notes:
-                st.caption(note)
+    st.markdown("### Your route")
+    st.pydeck_chart(ui.trip_map(itinerary), width="stretch")
+    st.markdown(ui.legend_html(itinerary), unsafe_allow_html=True)
+    st.markdown("### Day by day")
+    tabs = st.tabs([f"Day {day.day} · {day.area_focus}" for day in itinerary.days])
+    for tab, day in zip(tabs, itinerary.days):
+        with tab:
+            st.markdown(ui.timeline_html(day, ui.DAY_COLORS[(day.day - 1) % len(ui.DAY_COLORS)]), unsafe_allow_html=True)
 
 
 def render_budget(itinerary: Itinerary) -> None:
-    budget = itinerary.budget
-    st.bar_chart({line.category: line.amount_aed for line in budget.lines})
-    st.table([{"Category": line.category, "AED": f"{line.amount_aed:,.0f}", "Basis": line.detail,
-               "Source": line.provenance.value} for line in budget.lines])
-    if budget.alternatives:
-        st.markdown("**Ways to bring it under budget**")
-        for alternative in budget.alternatives:
-            st.markdown(f"- {alternative}")
+    st.markdown("### Where the money goes")
+    chart_col, table_col = st.columns([2, 3])
+    chart_col.altair_chart(ui.budget_chart(itinerary), width="stretch")
+    labels = {"accommodation": "Stay", "food": "Food", "transport": "Getting around", "activities": "Tickets"}
+    with table_col:
+        for line in itinerary.budget.lines:
+            tag = "Confirmed prices" if line.provenance.value == "verified" else "Estimate"
+            st.markdown(f'<div class="card"><div class="title">{labels[line.category]} · AED {line.amount_aed:,.0f} '
+                        f'<span class="chip">{tag}</span></div><div class="body">{line.detail}</div></div>', unsafe_allow_html=True)
+    if itinerary.budget.alternatives:
+        st.markdown("### Ways to save")
+        for alternative in itinerary.budget.alternatives:
+            st.markdown(f'<div class="card warn"><div class="body">{alternative}</div></div>', unsafe_allow_html=True)
 
 
-def render_review(itinerary: Itinerary) -> None:
-    st.table([{"Revision": snap.revision, "Hotel": snap.hotel, "Total (AED)": f"{snap.total_aed:,.0f}",
-               "Violations": ", ".join(snap.violations) or "none", "Levers applied": "; ".join(snap.applied) or "—"}
-              for snap in itinerary.snapshots])
-    for violation in itinerary.review.violations:
-        st.error(f"{violation.code}: {violation.message}")
+def render_checks(itinerary: Itinerary) -> None:
+    st.markdown("### We checked")
+    cols = st.columns(2)
+    for index, (ok, title, detail) in enumerate(ui.plan_checks(itinerary)):
+        cols[index % 2].markdown(f'<div class="card {"good" if ok else "warn"}"><div class="title">{"✓" if ok else "!"} {title}</div>'
+                                 f'<div class="body">{detail}</div></div>', unsafe_allow_html=True)
+    story = ui.shaping_story(itinerary)
+    if story:
+        st.markdown("### How we shaped your plan")
+        steps = "".join(f'<div class="step"><div class="amt">{amount}</div><div>{sentence}</div></div>' for amount, sentence in story)
+        st.markdown(f'<div class="story">{steps}</div>', unsafe_allow_html=True)
 
 
-def render_trace(itinerary: Itinerary) -> None:
-    for event in itinerary.events:
-        st.markdown(f"`{event.ts:%H:%M:%S}` {ICONS.get(event.agent, '•')} **{event.agent}** · {event.kind} — {event.summary}")
+def render_tips(itinerary: Itinerary) -> None:
+    st.markdown("### Good to know")
+    for tip in ui.travel_tips(itinerary):
+        st.markdown(f'<div class="card tip"><div class="body">{tip}</div></div>', unsafe_allow_html=True)
+    with st.expander("See how your plan came together"):
+        st.markdown("".join(feed_line(event) for event in itinerary.events if event.kind in ("output", "revision")),
+                    unsafe_allow_html=True)
 
 
-def render_itinerary(itinerary: Itinerary) -> None:
-    render_header(itinerary)
-    tabs = st.tabs(["Itinerary", "Budget", "Review & revisions", "Agent trace"])
-    for tab, renderer in zip(tabs, (render_days, render_budget, render_review, render_trace)):
-        with tab:
-            renderer(itinerary)
-
-
-def run(mode: str, text: str) -> Itinerary | None:
-    from planner.crewai_mode import LLMNotConfiguredError, describe_crew, run_crewai
-    from planner.langgraph_mode import run_langgraph
-
-    from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ctx
-
-    script_ctx = get_script_run_ctx()
-    with st.status("Agents at work…", expanded=True) as status:
-        def listener(event: AgentEvent) -> None:
-            add_script_run_ctx(threading.current_thread(), script_ctx)  # parallel graph nodes run in worker threads
-            st.write(f"{ICONS.get(event.agent, '•')} **{event.agent}** — {event.summary}")
-
-        try:
-            itinerary = run_langgraph(text, listener) if mode == "LangGraph" else run_crewai(text, listener)
-        except UnsupportedRequestError as exc:
-            status.update(label="Request outside scope", state="error")
-            st.warning(str(exc))
-            return None
-        except LLMNotConfiguredError as exc:
-            status.update(label="CrewAI needs an LLM key", state="error")
-            st.info(str(exc))
-            st.table(describe_crew())
-            return None
-        status.update(label="Itinerary ready", state="complete", expanded=False)
-    return itinerary
+def render_results(itinerary: Itinerary) -> None:
+    render_summary(itinerary)
+    render_days(itinerary)
+    render_budget(itinerary)
+    render_checks(itinerary)
+    render_tips(itinerary)
+    st.download_button("Download this itinerary", ui.itinerary_markdown(itinerary),
+                       file_name=f"dubai-{itinerary.request.days}-days.md", mime="text/markdown", width="stretch")
 
 
 def main() -> None:
     st.set_page_config(page_title="Dubai AI Travel Planner", page_icon="🌴", layout="wide")
     load_secrets()
-    mode, preset_text = sidebar()
-    st.title("Dubai AI Travel Planner")
-    st.caption("Five specialised agents · shared state · parallel research · review loop · same itinerary format in both frameworks")
-    text = st.text_area("Describe your trip", value=preset_text, height=100)
-    if st.button("Plan my trip", type="primary"):
-        itinerary = run(mode, text)
-        if itinerary:
-            render_itinerary(itinerary)
+    st.markdown(ui.CSS, unsafe_allow_html=True)
+    st.markdown(ui.hero_html(), unsafe_allow_html=True)
+    request_text = composer()
+    if request_text:
+        st.session_state["itinerary"] = plan_trip(request_text)
+    itinerary = st.session_state.get("itinerary")
+    if itinerary:
+        render_results(itinerary)
+    elif not llm.is_configured():
+        logging.debug("no LLM key; planning runs without a written summary")
 
 
 main()  # craftsman-ignore: PY007 (Streamlit executes the script top to bottom)

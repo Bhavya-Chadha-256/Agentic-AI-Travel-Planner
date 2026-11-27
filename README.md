@@ -67,7 +67,9 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Then pick a framework in the sidebar, choose one of the example requests (or write your own) and click **Plan my trip**.
+Then set your days, budget, interests and hotel style (or describe the trip in your own words) and click **Plan my trip**. You'll get a route map, a day-by-day timeline with travel legs and fares, a budget breakdown, the checks the plan passed, travel tips and a downloadable itinerary.
+
+The traveller-facing page runs on the LangGraph orchestration. To run the same request through the CrewAI crew instead, open the app with `?engine=crew` in the URL (an LLM key must be configured).
 
 ### Configure an LLM (optional for LangGraph, required for CrewAI)
 
