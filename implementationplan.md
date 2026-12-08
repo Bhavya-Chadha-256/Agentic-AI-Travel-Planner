@@ -73,7 +73,7 @@ New files, and what each owns. Paths follow ARCHITECTURE.md §16.
 | `data/curation.yaml` | Chosen places and hand-checked facts with source URLs |
 | `data/dubai.json`, `data/travel_times.json` | Built, committed dataset |
 | `scripts/build_dataset.py` | Offline build step |
-| `tests/fixtures/dataset/` | Small hand-written dataset used by every unit and tool test |
+| `tests/fixtures/dataset/` | Small hand-written dataset used by every unit, tool and UI test, selected with `DATASET_DIR` |
 
 Modified: `app.py` (Task 15, one wiring change).
 
@@ -87,7 +87,7 @@ Modified: `app.py` (Task 15, one wiring change).
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: `planner.config.Settings` (frozen dataclass) and `planner.config.settings` — a module-level instance read by every other module. Fields and defaults exactly as ARCHITECTURE.md §15: `llm_model: str = "anthropic:claude-opus-5-5"`, `use_weather: bool = True`, `use_fx: bool = True`, `google_maps_api_key: str | None = None`, `http_timeout_s: float = 5.0`, `cache_dir: Path = Path(".cache")`, `max_revisions: int = 3`, `overpass_urls: tuple[str, ...]`, `osrm_url: str`, `build_user_agent: str`. Plus `def load_settings(env: Mapping[str, str] | None = None) -> Settings`.
+- Produces: `planner.config.Settings` (frozen dataclass) and `planner.config.settings` — a module-level instance read by every other module. Fields and defaults exactly as ARCHITECTURE.md §15: `llm_model: str = "anthropic:claude-opus-5-5"`, `use_weather: bool = True`, `use_fx: bool = True`, `google_maps_api_key: str | None = None`, `http_timeout_s: float = 5.0`, `cache_dir: Path = Path(".cache")`, `dataset_dir: Path = Path("data")`, `max_revisions: int = 3`, `overpass_urls: tuple[str, ...]`, `osrm_url: str`, `build_user_agent: str`. Plus `def load_settings(env: Mapping[str, str] | None = None) -> Settings`.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -100,6 +100,11 @@ def test_defaults_match_architecture():
 def test_environment_overrides_and_bool_parsing():
     s = load_settings({"LLM_MODEL": "openai:gpt-4o", "USE_WEATHER": "false", "HTTP_TIMEOUT_S": "9"})
     assert (s.llm_model, s.use_weather, s.http_timeout_s) == ("openai:gpt-4o", False, 9.0)
+
+def test_the_dataset_directory_can_be_pointed_elsewhere():
+    """Lets tests and trimmed demos run against a dataset other than data/."""
+    assert load_settings({}).dataset_dir == Path("data")
+    assert load_settings({"DATASET_DIR": "tests/fixtures/dataset"}).dataset_dir == Path("tests/fixtures/dataset")
 ```
 
 - [ ] **Step 2: Run the test and watch it fail**
@@ -108,7 +113,7 @@ Run: `pytest tests/unit/test_config.py -v` · Expected: FAIL, `ModuleNotFoundErr
 
 - [ ] **Step 3: Write `requirements.txt`, `pytest.ini` and `.env.example`**
 
-`requirements.txt` pins the stack in Global Constraints. `pytest.ini` sets `addopts = -m "not live"` and registers the `live` marker. `.env.example` lists every variable in ARCHITECTURE.md §15 with its default and a one-line comment, and no real keys.
+`requirements.txt` pins the stack in Global Constraints. `pytest.ini` sets `addopts = -m "not live"` and registers the `live` marker. `.env.example` lists every variable in ARCHITECTURE.md §15 plus `DATASET_DIR`, each with its default and a one-line comment, and no real keys.
 
 - [ ] **Step 4: Implement `load_settings` and `Settings` in `planner/config.py`**
 
@@ -116,7 +121,7 @@ Run: `pytest tests/unit/test_config.py -v` · Expected: FAIL, `ModuleNotFoundErr
 
 - [ ] **Step 5: Run the test and watch it pass**
 
-Run: `pytest tests/unit/test_config.py -v` · Expected: 2 passed
+Run: `pytest tests/unit/test_config.py -v` · Expected: 3 passed
 
 - [ ] **Step 6: Commit**
 
@@ -299,7 +304,7 @@ class Dataset(BaseModel):
     metro_stations: list[MetroStation]; fares: Fares; typical_weather: dict[int, MonthWeather]
     airport: Airport; built_at: date
 
-def load_dataset(path: Path | None = None) -> Dataset: ...      # cached; defaults to data/dubai.json
+def load_dataset(path: Path | None = None) -> Dataset: ...      # cached; defaults to settings.dataset_dir / "dubai.json"
 def load_travel_times(path: Path | None = None) -> TravelTimes: ...
 class TravelTimes:
     def lookup(self, from_id: str, to_id: str) -> tuple[float, int] | None: ...   # (km, minutes)
@@ -336,7 +341,7 @@ Real Dubai coordinates and plausible values, so later schedule and fare tests re
 
 - [ ] **Step 4: Implement `data/repository.py` and the `dataset`, `travel_times`, `fixture_dir` fixtures in `conftest.py`**
 
-`load_dataset` is `lru_cache`d by resolved path and raises a clear `DatasetError` when the file is missing or fails validation. `validate_dataset` returns a list of human-readable problems: schema breaks, an attraction missing price, duration or opening hours, fewer than 10 neighbourhoods, an attraction area with no restaurant, a tier with fewer than three hotels, a missing travel-time pair. It returns problems rather than raising, so Task 16's build step and Task 17's dataset test can both use it. The fixture dataset is exempt from the size thresholds via a `strict: bool = True` argument.
+`load_dataset` is `lru_cache`d by resolved path and raises a clear `DatasetError` when the file is missing or fails validation. With no `path` it resolves `settings.dataset_dir`, so `DATASET_DIR` points the whole app at another dataset — which is how Task 15 runs the UI against the fixture before the real dataset exists. `validate_dataset` returns a list of human-readable problems: schema breaks, an attraction missing price, duration or opening hours, fewer than 10 neighbourhoods, an attraction area with no restaurant, a tier with fewer than three hotels, a missing travel-time pair. It returns problems rather than raising, so Task 16's build step and Task 17's dataset test can both use it. The fixture dataset is exempt from the size thresholds via a `strict: bool = True` argument.
 
 - [ ] **Step 5: Run the test and watch it pass**
 
@@ -1235,9 +1240,16 @@ git commit -m "feat: LangGraph workflow with parallel research, routing and revi
 
 ARCHITECTURE.md §12 names the LLM check `llm_is_configured()`; the kept frontend calls `llm.is_configured()`. **The kept code wins** — `planner/llm.py` provides `is_configured()` and `planner/agents/__init__.py` exports `UnsupportedRequestError`, exactly as `app.py` already imports them.
 
+The real dataset does not exist until Task 16, so these tests set `DATASET_DIR` to the Task 4 fixture and prove the wiring, not the data. The app is run by hand against the real dataset in Task 17.
+
 - [ ] **Step 1: Write the failing test**
 
 ```python
+@pytest.fixture(autouse=True)
+def _fixture_dataset(monkeypatch):
+    """Task 16 has not run yet; the wiring is what is under test here."""
+    monkeypatch.setenv("DATASET_DIR", "tests/fixtures/dataset")
+
 def test_the_app_loads_and_shows_the_composer():
     app = AppTest.from_file("app.py").run(timeout=60)
     assert not app.exception and any("Plan my trip" in button.label for button in app.button)
@@ -1267,11 +1279,7 @@ Delete `_run`, delete the `engine` query-parameter read in `plan_trip`, and call
 
 Run: `pytest tests/ui/test_app.py -v` · Expected: 3 passed
 
-- [ ] **Step 5: Run the app by hand and look at it**
-
-Run: `streamlit run app.py`, click each quick start, and confirm the map, the day tabs, the donut, the checks and the download all render.
-
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add app.py tests/ui
@@ -1299,7 +1307,7 @@ def build_travel_times(dataset) -> TravelTimes: ...                       # OSRM
 def monthly_weather() -> dict[int, MonthWeather]: ...                     # Open-Meteo archive, last full year
 ```
 
-This task is independent of Tasks 5–15 and can be done in parallel with them.
+This task is independent of Tasks 5–15 and can be done in parallel with them: `DATASET_DIR` keeps every earlier task running against the Task 4 fixture, so the day of curation never blocks the agents. Task 17 is the first task that needs the real dataset.
 
 `data/curation.yaml` is the hand-entered half of the dataset, and it is the task's real work: the chosen 40–60 attractions across 10+ neighbourhoods (at least a third free) with ticket price, opening hours and visit duration; 25–40 restaurants covering every attraction area, AED 20–350; 12–18 hotels across three tiers with nightly ranges; the 64 metro stations' fare zones; and the RTA fare table. **Every price and fare carries `source_url` and `checked_on`.** Per Research.md §6, OSM supplies names, coordinates, areas and tags, and only about 18% of opening hours and 2% of prices — the rest is entered by hand.
 
@@ -1430,11 +1438,15 @@ Run: `pytest tests/graph/test_scenarios.py tests/data -v` · Expected: FAIL — 
 
 Change `data/curation.yaml` and the Research agent's weights only. Do **not** weaken a review rule or a budget formula to make a scenario pass; if a scenario cannot pass, the dataset is too thin and needs more cheap places.
 
-- [ ] **Step 5: Run the whole suite and watch it pass**
+- [ ] **Step 5: Run the app by hand against the real dataset**
+
+Run: `streamlit run app.py` with `DATASET_DIR` unset, click each of the three quick starts, and confirm the map, the day tabs, the donut, the checks, the revision story and the download all render. This is the first time the app meets the curated dataset.
+
+- [ ] **Step 6: Run the whole suite and watch it pass**
 
 Run: `pytest -v` · Expected: every test passes, no network access, no LLM key needed
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
 git add tests/graph/test_scenarios.py tests/data data/curation.yaml data/dubai.json planner/agents/research.py
