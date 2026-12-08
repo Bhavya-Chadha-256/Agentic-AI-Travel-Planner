@@ -1,6 +1,6 @@
 # Architecture — Dubai AI Travel Planner
 
-**Status:** Design baseline for the build · **Spec:** [Problem Statement](Project%20Context/Problem%20Statement.md) · **Frontend:** [FRONTEND_DESIGN.md](FRONTEND_DESIGN.md)
+**Status:** Design baseline for the build · **Spec:** [Problem Statement](Project%20Context/Problem%20Statement.md) · **Frontend:** [FRONTEND_DESIGN.md](FRONTEND_DESIGN.md) · **Data sources:** [Research.md](Research.md)
 
 ---
 
@@ -50,30 +50,44 @@ Output: four day plans with timed stops, a hotel area, transport legs with durat
 
 ## 3. System context
 
+The system has two time horizons. A **build step** gathers Dubai data once from open sources into a local dataset, paced to each provider's limits. The **run time** answers traveller requests from that dataset and calls only two live services, both with offline fallbacks.
+
 ```mermaid
 flowchart LR
+    subgraph Build["Build time (scripts/build_dataset.py)"]
+        osm[OpenStreetMap<br/>via Overpass mirror] --> builder[Dataset builder]
+        nom[Nominatim] --> builder
+        wiki[Wikidata + Wikipedia<br/>+ page views] --> builder
+        osrm[OSRM table service] --> builder
+        manual[Hand-checked facts<br/>RTA fares, tickets, hotel rates] --> builder
+    end
+    builder --> data[(data/dubai.json<br/>data/travel_times.json)]
+
     traveller([Traveller]) -->|request in plain words| ui[Streamlit app]
     ui -->|run_plan| core[Planner service]
     core --> graph[LangGraph state graph]
     graph --> agents[Five agents + tools]
-    agents --> data[(Curated Dubai dataset<br/>JSON / SQLite)]
-    agents -.optional.-> places[Google Places /<br/>OpenStreetMap Overpass]
-    agents -.optional.-> routes[Google Routes API]
-    agents -.optional.-> weather[Open-Meteo]
-    agents -.optional.-> hotels[Amadeus Hotel APIs]
-    agents -.optional.-> llm[Configurable LLM provider]
+    agents --> data
+    agents -.live, cached.-> weather[Open-Meteo]
+    agents -.live, cached.-> fx[Frankfurter]
+    agents -.optional key.-> routes[Google Routes API]
+    agents -.optional key.-> llm[Configurable LLM provider]
     graph -->|events| ui
 ```
 
-| External system | Role | Required? | Fallback |
-|---|---|---|---|
-| LLM provider (default Anthropic `claude-opus-5-5`) | Request understanding, recommendation reasoning, critique, narrative | No | Rule-based parser and ranking; no narrative |
-| Curated dataset | Attractions, restaurants, hotels, neighbourhoods, RTA fares, price ranges | Yes | — |
-| Google Places / Overpass | Discover additional places and details | No | Curated places |
-| Google Routes | Distances and journey durations | No | Haversine distance × road factor at mode speeds |
-| RTA fare information | Metro and taxi fares | Yes (stored in dataset) | — |
-| Amadeus Hotel APIs | Hotel availability and rates | No | Curated hotel rates |
-| Open-Meteo | Weather for the travel dates | No | Seasonal monthly averages |
+| External system | When | Role | Required? | Fallback |
+|---|---|---|---|---|
+| OpenStreetMap (Overpass mirror) | Build | Attractions, restaurants, hotels, metro stations with coordinates and tags | Yes, at build | Previous dataset in the repo |
+| Nominatim | Build | Coordinates for hand-added places | No | Coordinates entered by hand |
+| Wikidata + Wikipedia | Build | Descriptions, official links, images, page-view popularity | No | Short description written by hand |
+| OSRM table service | Build | Road distance and duration between every pair of places | No | Distance estimate (§5.4) |
+| RTA website, official venue sites | Build (manual) | Metro and taxi fares, ticket prices, typical hotel rates | Yes (stored in dataset) | — |
+| Open-Meteo | Run | Forecast (≤ 16 days ahead) or typical weather for the travel month | No | Monthly typical values stored at build |
+| Frankfurter | Run | Convert non-AED budgets | No | Fixed USD peg 3.6725 |
+| Google Routes | Run | Live traffic and public-transport legs | No (key) | Travel-time table, then estimate |
+| LLM provider (default Anthropic `claude-opus-5-5`) | Run | Request understanding, recommendation reasoning, critique, narrative | No (key) | Rule-based parser and ranking; no narrative |
+
+No hotel-rate API is used: the only candidate (Amadeus self-service) no longer offers a reachable free tier ([Research.md §4.1](Research.md)). Hotel rates are typical ranges marked `estimated`.
 
 ---
 
@@ -102,13 +116,19 @@ flowchart TB
         farestool[tools/fares.py]
         pricing[tools/pricing.py]
         weathertool[tools/weather.py]
-        hoteltool[tools/hotels.py]
+        fxtool[tools/currency.py]
     end
     subgraph Data
         repo[data/repository.py]
-        dataset[(data/dubai.json<br/>or dubai.sqlite)]
+        dataset[(data/dubai.json<br/>data/travel_times.json)]
         cache[(response cache)]
     end
+    subgraph BuildStep["Build step (offline)"]
+        build[scripts/build_dataset.py]
+        curation[(data/curation.yaml<br/>hand-checked facts)]
+    end
+    build --> dataset
+    curation --> build
     subgraph CrossCutting["Cross-cutting"]
         config[config.py]
         llmprov[llm.py]
@@ -138,7 +158,8 @@ flowchart TB
 | Application | Build and run the LangGraph graph, return an `Itinerary` | Domain |
 | Domain | Agent behaviour, schemas, validation, revision policy, prompts | Tools, cross-cutting |
 | Tools | Deterministic calculations and data access, with provenance | Data, config |
-| Data | Load and validate the curated dataset; cache API responses | — |
+| Data | Load and validate the dataset; cache API responses | — |
+| Build step | Gather open data, merge hand-checked facts, write the dataset | Schemas only; never imported by the app |
 | Cross-cutting | Configuration, LLM provider, event stream, logging | — |
 
 Dependencies point downward only. Only `planner/graph.py` imports LangGraph.
@@ -153,7 +174,7 @@ Each agent is defined once in `planner/agents/` as: a role description and promp
 
 | Agent | Graph node(s) | Input | Output | Tools | LLM role |
 |---|---|---|---|---|---|
-| Orchestrator | `parse`, `revise`, `finalize` | Request text; review result; final state | `TripRequest`; `RevisionDirectives`; `Itinerary` | `parse_request` | Extract constraints from free text; write the trip summary |
+| Orchestrator | `parse`, `revise`, `finalize` | Request text; review result; final state | `TripRequest`; `RevisionDirectives`; `Itinerary` | `parse_request`, `convert_currency` | Extract constraints from free text; write the trip summary |
 | Destination Research | `research` | `TripRequest`, `RevisionDirectives` | `ResearchResult` | `search_places`, `get_place_details`, `get_weather` | Rank and justify places against interests and the crowd preference |
 | Logistics | `accommodation`, `schedule` | `TripRequest`, `ResearchResult`, `RevisionDirectives` | `Hotel`, `list[DayPlan]` | `search_hotels`, `route_between`, `get_fare` | Choose an accommodation area; explain the day grouping |
 | Budget | `budget` | `TripRequest`, `Hotel`, `list[DayPlan]` | `Budget` | `price_lookup`, `get_fare` | Phrase alternatives in plain words |
@@ -163,7 +184,8 @@ Each agent is defined once in `planner/agents/` as: a role description and promp
 
 - **Understands the request** (`parse` node). Extracts days, budget, currency, interests, hotel preference, crowd preference, travellers and an optional start date into `TripRequest`.
   - LLM path: structured output against the `TripRequest` JSON schema.
-  - Baseline path: rule-based parser (number words, "nights" → days + 1, AED / USD with a fixed 3.6725 peg, interest keyword map, "affordable" → budget tier, "avoid crowds" → flag).
+  - Baseline path: rule-based parser (number words, "nights" → days + 1, currency detection, interest keyword map, "affordable" → budget tier, "avoid crowds" → flag).
+  - Non-AED budgets are converted with `tools/currency.py` (Frankfurter, cached daily; fixed USD peg 3.6725 when offline). The conversion is listed in `assumptions`.
   - Missing values become defaults recorded in `assumptions` (3 days; no budget → budget check skipped).
   - Out-of-scope requests (another city, more than 7 days) raise `UnsupportedRequestError`.
 - **Coordinates revisions** (`revise` node). Converts review violations into new `RevisionDirectives` and increments the revision counter; the graph then re-runs Research and Logistics.
@@ -171,8 +193,8 @@ Each agent is defined once in `planner/agents/` as: a role description and promp
 
 ### 5.3 Destination Research Agent
 
-- Retrieves candidate attractions and restaurants from the dataset (plus Places / Overpass when enabled).
-- Scores each candidate: interest overlap, rating, crowd level (hard filter when the traveller prefers quieter places), cost (penalised when directives say "prefer free"), and weather fit (indoor bias on very hot days).
+- Retrieves candidate attractions and restaurants from the local dataset.
+- Scores each candidate: interest overlap, popularity, crowd level (hard filter when the traveller prefers quieter places), cost (penalised when directives say "prefer free"), and weather fit (indoor bias when the day's high is ≥ 38 °C or rain is forecast).
 - Removes anything in `directives.exclude_ids`.
 - Returns ranked attractions and restaurants, each with a short reason, so the UI can explain choices.
 
@@ -190,7 +212,15 @@ The Logistics agent is two nodes, because it runs **in parallel** with Research 
    6. Attach a `Leg` to every stop: mode, distance, duration, fare, provenance.
    7. Add notes for free time and weather.
 
-**Mode and time rules** (fallback path when Google Routes is off):
+**Leg sources, in order** (`tools/routes.py`):
+
+1. **Google Routes**, only when `GOOGLE_MAPS_API_KEY` is set: live traffic and public-transport legs, tagged `api`.
+2. **Travel-time table** (`data/travel_times.json`), built from the OSRM table service: road distance and duration for taxi legs, tagged `api` with the build date.
+3. **Distance estimate** (rules below), tagged `estimated`. Metro and walking legs always use these rules unless Google Routes is on, because OSRM has no public-transport profile.
+
+Fares always come from the RTA table in the dataset, whatever the leg source.
+
+**Mode and time rules** (estimate path):
 
 | Rule | Value |
 |---|---|
@@ -210,7 +240,7 @@ The Logistics agent is two nodes, because it runs **in parallel** with Research 
 | Transport | (sum of leg fares + return airport transfer) × travellers | Verified fare table, estimated distance |
 | Activities | sum of ticket prices × travellers | Verified when every priced ticket is verified |
 
-- **Fares** come from the RTA table: Nol Silver metro zones (1 / 2 / 3+ zones) and taxi flag-fall, per-km and minimum fare, with the airport flag-fall when a leg touches DXB. Fare values are stored with their source URL and must be checked against rta.ae before a demo.
+- **Fares** come from the RTA table: Nol Silver metro fares by number of zones crossed (each metro station carries its zone in the dataset) and taxi flag-fall, per-km and minimum fare, with the airport flag-fall when a leg touches DXB. RTA publishes fares only on a JavaScript-rendered page, so the values are copied by hand into `data/curation.yaml` with the source URL and the date checked, and re-checked before a demo.
 - **Alternatives** when over budget: the cheapest lower-tier hotel with the saving, free swaps for the two most expensive tickets, a shorter trip, metro instead of taxi where both ends are near a station. Each alternative states its saving in AED.
 
 ### 5.6 Review Agent
@@ -252,15 +282,16 @@ classDiagram
         kind: attraction | restaurant
         tags: list~Interest~
         cost_aed, duration_min
-        crowd_level [1..5], rating
+        crowd_level [1..5], popularity [0..1]
         opens, closes, near_metro, indoor
+        description, wiki_url, osm_id
         provenance, source_url
     }
     class Hotel {
         id, name, area, lat, lon
         tier, nightly_aed, near_metro
         good_for: list~Interest~
-        provenance
+        osm_id, provenance
     }
     class Leg {
         from_name, to_name
@@ -490,35 +521,92 @@ Directives are immutable: each revision produces a new `RevisionDirectives` that
 
 ## 10. Data sources and integration
 
-### 10.1 Curated dataset
+Every source below was called live and its terms read on 8 Dec 2026; the evidence is in [Research.md](Research.md).
 
-Stored as `data/dubai.json` (or an equivalent SQLite file) and validated against the schemas at start-up.
+### 10.1 Dataset
 
-| Collection | Contents | Minimum for a good demo |
+Two files, loaded and validated against the schemas at start-up by `data/repository.py`:
+
+- `data/dubai.json`: places, hotels, metro stations, fares, airport, typical weather.
+- `data/travel_times.json`: road distance and duration between every pair of places and hotels.
+
+| Collection | Contents | Target size |
 |---|---|---|
-| `attractions` | Name, area, coordinates, tags, ticket price, duration, crowd level, rating, opening hours, metro access, indoor flag, provenance, source URL | ~40 across 10+ neighbourhoods, half free |
-| `restaurants` | Name, area, coordinates, typical cost per person, hours, tags | ~20, AED 20–350 |
-| `hotels` | Name, area, coordinates, tier, nightly rate, metro access, good-for tags | ~12 across three tiers |
-| `fares` | RTA metro zone fares, taxi flag-fall / per km / minimum, airport flag-fall, source URL | Complete |
-| `airport` | DXB coordinates | — |
+| `attractions` | Name, area, coordinates, interest tags, ticket price, visit duration, crowd level, popularity, opening hours, nearest metro, indoor flag, description, links, provenance | 40–60 across 10+ neighbourhoods, at least a third free |
+| `restaurants` | Name, area, coordinates, cuisine, typical cost per person, opening hours, tags | 25–40 covering every area used by attractions, AED 20–350 |
+| `hotels` | Name, area, coordinates, tier, nightly rate, nearest metro, good-for tags | 12–18 across three tiers |
+| `metro_stations` | Name, line, coordinates, fare zone | All Red and Green Line stations |
+| `fares` | Nol Silver fares by zones crossed; taxi flag-fall, per km, minimum, airport flag-fall; source URL and date | Complete |
+| `typical_weather` | Mean daily high and rain days for each month | 12 months |
+| `airport` | DXB Terminal 1 and 3 coordinates | — |
 
-### 10.2 External integrations
+The dataset is deliberately a **curated selection**, not a dump of OpenStreetMap: OSM's Dubai bounding box holds about 270 named attractions, 3,400 restaurants and 880 hotels, of varying quality. The build step keeps the places a visitor would plan around and completes their fields.
 
-Each integration is a module in `planner/tools/`, switched on in configuration, with a timeout and a fallback:
+### 10.2 Build step
+
+`scripts/build_dataset.py` runs on a developer machine, never on the request path. Its output is committed, so the deployed app has no build-time dependencies.
+
+```mermaid
+flowchart LR
+    seed[data/curation.yaml<br/>chosen places + hand-checked facts] --> s1
+    s1[1 · Overpass<br/>fetch OSM records by id or name] --> s2
+    s2[2 · Nominatim<br/>coordinates for places OSM lacks] --> s3
+    s3[3 · Wikidata / Wikipedia<br/>description, link, page views] --> s4
+    s4[4 · Merge<br/>curation overrides OSM] --> s5
+    s5[5 · OSRM table<br/>N×N distances and durations] --> s6
+    s6[6 · Open-Meteo archive<br/>monthly typical weather] --> s7
+    s7[7 · Validate<br/>schemas + coverage checks] --> out[(dubai.json<br/>travel_times.json)]
+```
+
+**Where each field comes from**
+
+| Field | Primary source | When missing | Provenance |
+|---|---|---|---|
+| Name, coordinates, OSM id | OpenStreetMap | Nominatim, then entered by hand | `verified` |
+| Area (neighbourhood) | Nearest named area from OSM `place=suburb/quarter` | Entered by hand | `verified` |
+| Interest tags | Mapped from OSM tags (`tourism=museum` → culture, `natural=beach` → beach, `amenity=restaurant` + `cuisine` → food) | Set in curation | `verified` |
+| Opening hours | OSM `opening_hours` (present on ~18% of attractions and ~15% of restaurants) | Copied from the official site into curation | `verified` |
+| Ticket price | Official venue site, copied into curation with URL and date | Free places marked `0` | `verified` |
+| Visit duration | Curation, by place type (museum 90 min, mall 120 min, landmark 60 min, beach 120 min) | Type default | `estimated` |
+| Popularity | Wikipedia page views over the last 12 months, scaled to 0–1 across the dataset | Median value | `api` (build date) |
+| Crowd level | Derived from popularity (quintiles → 1–5), adjusted in curation for known exceptions | Derived value | `estimated` |
+| Indoor flag | OSM `indoor` / building tags, then place type | Set in curation | `estimated` |
+| Nearest metro | Computed against `metro_stations` (≤ 800 m counts as near) | — | `verified` |
+| Description, links | Wikidata / Wikipedia summary | Written by hand | `verified` |
+| Restaurant cost | Curation, by cuisine and price band | Band default | `estimated` |
+| Hotel tier | OSM `stars` (present on ~14% of hotels), then curation | Set in curation | `verified` |
+| Hotel nightly rate | Typical range per tier and area, from published rates, in curation | Tier default | `estimated` |
+| Metro zone | Curation from the RTA zone map | — | `verified` |
+| Road distance and duration | OSRM table service | Distance estimate at run time | `api` (build date) |
+| Typical weather | Open-Meteo archive, last full year | — | `api` (build date) |
+
+**Rate and courtesy rules** in the build script: a descriptive User-Agent on every call; one Nominatim and one OSRM request per second; Overpass queries sent to a public mirror with back-off and a fallback mirror (the main server was at capacity during research); responses cached on disk so a re-run only fetches what changed. The OSRM table service returns the full N×N grid for up to 100 points in one request, so the whole travel-time table takes a handful of calls.
+
+**Validation** fails the build when: a record breaks its schema; an attraction lacks price, duration or opening hours; fewer than 10 neighbourhoods are covered; an area used by attractions has no restaurant; a tier has fewer than three hotels; or the travel-time table is missing a pair.
+
+### 10.3 Run-time integrations
+
+Each integration is a module in `planner/tools/` with a timeout (`HTTP_TIMEOUT_S`), an on-disk cache and a fallback:
 
 | Tool | Switch | Behaviour on success | Behaviour on failure or when off |
 |---|---|---|---|
-| `places.py` | `USE_LIVE_APIS` | Merge discovered places, tagged `api` | Curated places only |
-| `routes.py` | `USE_LIVE_APIS` + `GOOGLE_MAPS_API_KEY` | Road distance and duration, tagged `api`; fare still from RTA table | Estimation rules in §5.4 |
-| `weather.py` | `USE_WEATHER` (default on) | Daily forecast for trips within 16 days | Seasonal monthly averages |
-| `hotels.py` | `USE_LIVE_APIS` + Amadeus keys | Live nightly rate on the chosen hotel, tagged `api` | Curated rate |
+| `weather.py` | `USE_WEATHER` (default on) | Open-Meteo forecast for trips starting within 16 days, tagged `api`; cached per date range | `typical_weather` for the travel month, tagged `estimated` |
+| `currency.py` | `USE_FX` (default on) | Frankfurter v2 rate, tagged `api`; cached daily | Fixed USD peg 3.6725 (other currencies: the request is asked in AED or USD) |
+| `routes.py` | `GOOGLE_MAPS_API_KEY` set | Google Routes leg with live traffic or transit, tagged `api` | Travel-time table, then estimate (§5.4) |
+| `places.py` | — | Reads attractions and restaurants from the dataset | — |
+| `fares.py`, `pricing.py` | — | RTA fares and price lookups from the dataset | — |
 
-API responses are cached per request signature to keep demos fast and within free quotas.
+The live app depends only on Open-Meteo and Frankfurter, both free and keyless, both optional. Google Places is not used: its terms forbid storing names, addresses or ratings, so it cannot feed the dataset ([Research.md §3.1](Research.md)).
 
-### 10.3 Provenance rules
+### 10.4 Licences and attribution
+
+- The dataset contains OpenStreetMap data, so `data/dubai.json` is released under the **ODbL** with a `data/LICENSE` note; Wikipedia descriptions keep their CC BY-SA source link.
+- The app footer shows: "© OpenStreetMap contributors" (linked to openstreetmap.org/copyright), "Weather data by Open-Meteo.com", and a source link on any description taken from Wikipedia.
+
+### 10.5 Provenance rules
 
 - `verified`: taken from an official or published source; the record stores the URL.
-- `api`: returned by a live service during this run.
+- `api`: returned by a live service, either during this run (weather, currency, Google Routes) or at build time (travel-time table, popularity); build-time values carry the build date.
 - `estimated`: computed (distance-based durations, food totals) or a typical range.
 - A budget line is `verified` only if every priced item in it is verified.
 - The UI labels these as "Confirmed prices", "Live" and "Estimate".
@@ -563,6 +651,7 @@ def llm_is_configured() -> bool: ...             # decides whether a written sum
 | How we shaped your plan | `snapshots[]` |
 | Good to know | Tips derived from the plan's places and modes |
 | Download | `Itinerary` rendered to Markdown |
+| Footer | Data attribution (§10.4) |
 
 **Threading rule.** LangGraph runs parallel nodes on worker threads. The listener only collects events; the page draws them from the main thread, because Streamlit elements created from worker threads corrupt the render order.
 
@@ -603,10 +692,13 @@ def llm_is_configured() -> bool: ...             # decides whether a written sum
 | `LLM_MODEL` | `anthropic:claude-opus-5-5` | Provider and model |
 | `ANTHROPIC_API_KEY` (or other provider key) | — | LLM access |
 | `USE_WEATHER` | `true` | Open-Meteo forecasts |
-| `USE_LIVE_APIS` | `false` | Places, Routes, Amadeus |
-| `GOOGLE_MAPS_API_KEY` | — | Places and Routes |
-| `AMADEUS_CLIENT_ID`, `AMADEUS_CLIENT_SECRET` | — | Hotel rates |
+| `USE_FX` | `true` | Frankfurter currency conversion |
+| `GOOGLE_MAPS_API_KEY` | — | Enables Google Routes legs when set |
 | `HTTP_TIMEOUT_S` | `5` | Timeout for every external call |
+| `CACHE_DIR` | `.cache/` | On-disk response cache |
+| `OVERPASS_URLS` | two public mirrors | Build step only; tried in order |
+| `OSRM_URL` | `https://router.project-osrm.org` | Build step only |
+| `BUILD_USER_AGENT` | `dubai-travel-planner/1.0` | Build step only; sent on every call |
 | `MAX_REVISIONS` | `3` | Review loop cap |
 | `LANGSMITH_TRACING`, `LANGSMITH_API_KEY` | off | Optional tracing |
 
@@ -636,12 +728,17 @@ planner/
     rules.py                    The six checks
     revision.py                 Violation → directive policy
   tools/
-    places.py  routes.py  fares.py  pricing.py  weather.py  hotels.py
+    places.py  routes.py  fares.py  pricing.py  weather.py  currency.py
   prompts/
     orchestrator.md  research.md  logistics.md  budget.md  review.md
 data/
-  dubai.json                    Curated dataset
+  dubai.json                    Dataset (built, committed)
+  travel_times.json             Pairwise road distances and durations (built, committed)
+  curation.yaml                 Chosen places and hand-checked facts with source URLs
   repository.py                 Load and validate
+  LICENSE                       ODbL notice for the OpenStreetMap-derived data
+scripts/
+  build_dataset.py              Build step (§10.2)
 tests/
   unit/                         Parser, scoring, scheduling, budget, rules, revision
   tools/                        Each tool: disabled, success, failure
@@ -660,6 +757,8 @@ requirements.txt
 |---|---|---|
 | Unit | Parser (every request form), scoring, schedule invariants (chronological, ends by 22:00, meals present, no repeats), budget formulas, each review rule, revision escalation | `pytest`, no network, no LLM |
 | Tool | Each external tool when disabled, on success, on timeout / error / bad payload | Fake HTTP client |
+| Dataset | The committed dataset passes the build's validation rules (§10.2); every fare and ticket price has a source URL and date | `pytest`, no network |
+| Build step | Each stage against recorded responses from Overpass, Nominatim, Wikidata, OSRM and Open-Meteo | Saved fixtures; the live build is run by hand |
 | Graph topology | Fan-out from `parse`, join at `schedule`, conditional edge after `review`, cycle through `revise` | Inspect `app.get_graph()` edges |
 | Scenario | Spec example passes; tight budget revises then passes; impossible budget stops at the cap; out-of-scope request is rejected; every agent appears in the event trace | Full graph on baseline policies |
 | LLM | Parsing and ranking with a real model; fallback when the model returns invalid output | Marked `live`, skipped by default; fallback tested with a fake model |
@@ -688,6 +787,9 @@ Continuous integration runs everything except `live` tests on each push.
 | D5 | Fixed escalation order for budget fixes | Let the LLM choose fixes | Explainable revision story; guaranteed progress each pass |
 | D6 | Logistics split into `accommodation` (parallel) and `schedule` (after join) | Logistics after Research | Matches the spec's parallel diagram while giving scheduling the places it needs |
 | D7 | Curated dataset first, APIs optional | APIs required | Reliable demos; spec asks for local fallback |
+| D7a | Gather open data once in a build step, not per request | Query Overpass, Nominatim and OSRM live | Their usage policies forbid using public servers as an app back end; the main Overpass server was at capacity during research; local reads are fast |
+| D7b | No hotel-rate API; typical rates marked `estimated` | Amadeus | Amadeus' free test environment no longer exists; no other free hotel-rate API was found |
+| D7c | Popularity from Wikipedia page views; crowd level derived from it | Google ratings | Google's terms forbid storing ratings; page views are free, open and measurable |
 | D8 | JSON-schema structured output | Forced tool calls | Current Claude models reject forced `tool_choice`; schema output works across providers |
 | D9 | Baseline policy for every agent | LLM required | Demos and tests never depend on a provider being reachable |
 
@@ -699,6 +801,6 @@ Continuous integration runs everything except `live` tests on each push.
 |---|---|---|
 | Natural-language request → structured Dubai itinerary | Orchestrator parsing (§5.2), `Itinerary` schema (§6) | Parser unit tests; scenario tests |
 | Meaningful collaboration among specialised agents | Five agents with typed hand-offs (§5), shared state (§7), parallel research (§8) | Event trace contains all five agents; topology tests |
-| Realistic schedules and estimated budgets | Scheduling algorithm (§5.4), budget formulas and RTA fares (§5.5), provenance (§10.3) | Schedule invariant and budget tests |
+| Realistic schedules and estimated budgets | Scheduling algorithm (§5.4), budget formulas and RTA fares (§5.5), travel-time table (§10.2), provenance (§10.5) | Schedule invariant and budget tests |
 | Detect and revise at least one constraint violation | Review rules and revision loop (§5.6, §9) | Tight-budget scenario test |
 | Visualise agent execution, shared state and plan changes | Event stream (§13), snapshots (§9), frontend contract (§12) | UI test; snapshot assertions in scenario tests |

@@ -227,13 +227,47 @@ All core sources are free, keyless and checked working. The live app depends on 
 - Wikipedia text: link to the source page (CC BY-SA)
 - If ExchangeRate-API is used: "Rates By Exchange Rate API"
 
-### Changes this implies for the architecture
+### Changes made to the architecture
 
-- Remove the Amadeus hotel tool; hotel rates are curated estimates.
-- Add a dataset build script (`scripts/build_dataset.py`) that runs Overpass, Nominatim, Wikidata and OSRM once, paced to their limits.
-- Use the OSRM travel-time table as the first routing source, Google Routes as an optional upgrade, and the distance estimate as the final fallback.
-- Use the Open-Meteo archive for "typical weather" instead of a hand-typed monthly table.
-- Show the attribution lines above in the app footer.
+All of these are now in [ARCHITECTURE.md](ARCHITECTURE.md) §3, §5.4 and §10:
+
+- The Amadeus hotel tool is removed; hotel rates are typical ranges marked `estimated`.
+- A dataset build step (`scripts/build_dataset.py`) runs Overpass, Nominatim, Wikidata and OSRM once, paced to their limits.
+- Legs come from Google Routes when a key is set, otherwise from the OSRM travel-time table, otherwise from the distance estimate.
+- "Typical weather" for trips beyond the forecast window comes from the Open-Meteo archive.
+- The app footer shows the attribution lines above.
+
+---
+
+## 6. Coverage check — is this enough to build on?
+
+A second round of live checks on 8 Dec 2026 measured what the open sources actually hold for Dubai (bounding box 24.95–25.40 N, 54.95–55.60 E), to decide which fields can be filled automatically and which need hand curation.
+
+| Data | What OpenStreetMap returned | Field coverage | Consequence |
+|---|---|---|---|
+| Named attractions (museums, galleries, attractions, theme parks, zoos, aquariums, viewpoints) | **270** | English name 196 · opening hours 48 (18%) · Wikidata link 39 · fee tag 29 · price (`charge`) 6 · website 43 | Enough places to choose from; hours and prices must be completed by hand for the chosen 40–60 |
+| Restaurants | **3,445** | opening hours 532 (15%) · cuisine 1,002 (29%) | Plenty to choose from; typical cost per person is curated by cuisine and price band |
+| Hotels | **878** | name 784 · star rating 125 (14%) · Wikidata 242 | Enough to pick 12–18 across tiers; tier completed by hand where stars are missing |
+| Metro stations | **64** (e.g. Burj Khalifa / Dubai Mall, Emirates Towers, Airport Terminal 3, Business Bay) | names and coordinates | Complete enough for "near metro" and leg choice; fare zones added by hand from the RTA zone map |
+
+| Capability | Check | Result |
+|---|---|---|
+| Whole travel-time table in few calls | OSRM `table/v1/driving` with 4 places | **HTTP 200**: full 4×4 distance and duration grid in one request (e.g. Al Fahidi → Burj Khalifa 10,493 m). Supports up to 100 points per call, so the full table needs only a handful of requests |
+| Popularity without Google ratings | Wikimedia page-views API, 2025 totals | **HTTP 200**: Burj Khalifa 2,139,393 views, Dubai Frame 65,404. Page titles must be taken from each place's Wikidata link (a guessed title returned "Not Found") |
+| Mirror reliability | Same Overpass queries across mirrors | Mirrors time out under large queries (HTTP 504) or return HTML errors; the main server answered the metro query. The build script must try several servers in turn and cache results |
+
+**Verdict: enough.** The open sources cover the parts that are hard to type by hand: thousands of candidate places with exact coordinates, metro stations, a full road travel-time grid, popularity, descriptions and weather history. What they do not cover is a small, bounded set of facts that no free API publishes:
+
+| Must be hand-curated | Amount for the target dataset | Source to copy from |
+|---|---|---|
+| Ticket prices | 40–60 attractions (a third or more are free) | Official venue sites, with URL and date |
+| Opening hours where OSM lacks them | ~35–50 attractions, ~25 restaurants | Official sites |
+| Typical restaurant cost | By cuisine and price band (a short table) | Published menus and price guides |
+| Hotel nightly rate ranges | 3 tiers × main areas | Published rates on hotel sites |
+| RTA fares and metro zones | One fare table, 64 stations' zones | rta.ae fares page and zone map |
+| Visit duration defaults | One table by place type | Set by the team, marked `estimated` |
+
+This is about a day of careful data entry, stored in `data/curation.yaml` with a source URL for every number, which is what lets the app label prices as "Confirmed" honestly.
 
 ---
 
