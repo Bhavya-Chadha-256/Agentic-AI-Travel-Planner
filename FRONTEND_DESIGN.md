@@ -48,7 +48,6 @@ The design to carry into the rebuild. The files that implement it are kept as th
 - Results are kept in session state so the page survives reruns.
 - Planning may run steps in parallel on worker threads; the step log is collected during the run and drawn afterwards from the main thread (drawing from worker threads breaks Streamlit's render order).
 - An out-of-scope request (other city, more than 7 days) shows a warning in plain words; any other failure shows a short error, never a stack trace.
-- An engine can be picked with a URL parameter (`?engine=…`) so the page itself stays free of technical choices.
 
 ## What the frontend needs from the backend
 

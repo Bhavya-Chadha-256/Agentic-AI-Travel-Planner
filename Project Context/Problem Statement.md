@@ -11,7 +11,7 @@ Planning a trip involves multiple interconnected decisions, including selecting 
 
 A traditional AI chatbot may generate an itinerary in a single response, but it does not necessarily verify travel times, check budget constraints, or validate recommendations against external information.
 
-This project explores how multiple specialized AI agents can collaborate to solve a real-world travel-planning problem, demonstrating the capabilities and differences of multi-agent frameworks.
+This project explores how multiple specialized AI agents can collaborate to solve a real-world travel-planning problem, demonstrating how a graph-based multi-agent framework coordinates them.
 
 ## Problem Statement
 
@@ -19,10 +19,7 @@ Build a **Dubai-focused AI Travel Planning System** that converts a natural-lang
 
 Instead of relying on a single AI agent, the system will divide the planning process among specialized agents responsible for destination research, logistics, budgeting, and quality validation.
 
-The application will demonstrate two multi-agent frameworks:
-
-- **LangGraph:** Graph-based orchestration, shared state, parallel execution, conditional decisions, and feedback loops.
-- **CrewAI:** Role-based AI agents, task delegation, and collaboration between specialized agents.
+The application will be built on **LangGraph**, demonstrating graph-based orchestration, shared state, parallel execution, conditional decisions, and feedback loops.
 
 > The goal is not to build a commercial travel-booking platform but to demonstrate how multi-agent architectures solve problems through coordinated decision-making.
 
@@ -71,19 +68,16 @@ The system will combine publicly available Dubai information, external APIs, and
 - Provide a fallback to the local dataset when external APIs are unavailable.
 - Live hotel bookings, ticket purchases, and guaranteed real-time prices are **outside the initial scope**.
 
-## Framework Demonstration
+## Framework — LangGraph
 
-The application will support two execution modes using the same user input and data sources.
+Implement the agents as nodes in a stateful graph. Demonstrate:
 
-### Mode A — LangGraph
+- **Shared state:** every agent reads from and writes to one typed plan state.
+- **Parallel execution:** destination research and logistics run at the same time.
+- **Conditional routing:** after review, the graph decides whether to finalize or revise.
+- **Feedback loop:** review findings flow back to the agents and trigger itinerary revisions.
 
-Implement the agents as nodes in a stateful graph. Demonstrate parallel research, shared information, conditional routing, and a review-feedback loop that triggers itinerary revisions.
-
-### Mode B — CrewAI
-
-Implement specialized agents with defined roles, goals, tools, and tasks. Demonstrate task delegation, agent collaboration, and synthesis of their findings into a final itinerary.
-
-Both modes will produce the **same structured itinerary format** so their execution approaches can be compared.
+The graph produces a **structured itinerary format** that the frontend renders.
 
 ## End-to-End Workflow
 
@@ -124,7 +118,7 @@ The application should also display which agent is executing, what information i
 |-----------|--------|
 | Development environment | Cursor |
 | Programming language | Python |
-| Multi-agent frameworks | LangGraph and CrewAI |
+| Multi-agent framework | LangGraph |
 | LLM | Configurable LLM provider |
 | Frontend | Streamlit for a simple interactive demonstration |
 | Data | JSON / SQLite with optional external API integrations |
@@ -140,7 +134,7 @@ The project will be considered successful when it can:
 - [ ] Demonstrate meaningful collaboration among specialized agents.
 - [ ] Generate realistic travel schedules and estimated budgets using available data.
 - [ ] Detect and revise at least one itinerary constraint violation.
-- [ ] Visualize agent execution and compare LangGraph and CrewAI approaches.
+- [ ] Visualize agent execution, the shared state, and how the plan changes during review.
 
 ## Expected Outcome
 
